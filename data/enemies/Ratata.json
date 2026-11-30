@@ -1,0 +1,26 @@
+{
+  "animations": [
+    {
+      "destroy": false,
+      "frames": [
+        [
+          [  41,  41,  41,  40,  40,  -1],
+          [  41,  41,  41,  41,  41,  20],
+          [  42,  -1,  -1,  -1,  42,  -1]
+        ],
+        [
+          [  41,  41,  41,  40,  40,  -1],
+          [  41,  41,  41,  41,  41,  20],
+          [  -1,  42,  -1,  -1,  42,  -1]
+        ]
+      ],
+      "moves": ["Idle", "Frozen", "Frozen", "Frozen", "Frozen", "JustMove"]
+    }
+  ],
+  "can_fly": false,
+  "code": -6,
+  "format": "georush-enemy/1",
+  "immune": false,
+  "name": "Ratata",
+  "shutdown_lock": 0
+}

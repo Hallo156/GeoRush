@@ -1,0 +1,14 @@
+{
+  "attack_color": "#FFFF00",
+  "enemy_marker_color": "#FFFFFF",
+  "format": "georush-tiles/1",
+  "tiles": [
+    {
+      "code": 0,
+      "color": "#FFFFFF",
+      "kind": "leer",
+      "name": "Leer"
+    }
+  ],
+  "unknown_color": "#000000"
+}

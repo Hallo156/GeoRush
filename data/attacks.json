@@ -1,0 +1,357 @@
+{
+  "attacks": [
+    {
+      "code": 2001,
+      "life": 4,
+      "name": "Right",
+      "shots": [
+        {
+          "from": "block",
+          "move": "RIGHT"
+        }
+      ]
+    },
+    {
+      "code": 2002,
+      "life": 4,
+      "name": "Left",
+      "shots": [
+        {
+          "from": "block",
+          "move": "LEFT"
+        }
+      ]
+    },
+    {
+      "code": 2003,
+      "life": 4,
+      "name": "Up",
+      "shots": [
+        {
+          "from": "block",
+          "move": "UP"
+        }
+      ]
+    },
+    {
+      "code": 2004,
+      "life": 4,
+      "name": "Down",
+      "shots": [
+        {
+          "from": "block",
+          "move": "DOWN"
+        }
+      ]
+    },
+    {
+      "code": 2005,
+      "life": 4,
+      "name": "UpRight",
+      "shots": [
+        {
+          "from": "block",
+          "move": "UPRIGHT"
+        }
+      ]
+    },
+    {
+      "code": 2006,
+      "life": 4,
+      "name": "UpLeft",
+      "shots": [
+        {
+          "from": "block",
+          "move": "UPLEFT"
+        }
+      ]
+    },
+    {
+      "code": 2007,
+      "life": 4,
+      "name": "DownRight",
+      "shots": [
+        {
+          "from": "block",
+          "move": "DOWNRIGHT"
+        }
+      ]
+    },
+    {
+      "code": 2008,
+      "life": 4,
+      "name": "DownLeft",
+      "shots": [
+        {
+          "from": "block",
+          "move": "DOWNLEFT"
+        }
+      ]
+    },
+    {
+      "code": 2009,
+      "life": 4,
+      "name": "DownAUp",
+      "shots": [
+        {
+          "from": "block",
+          "move": "DOWN"
+        },
+        {
+          "from": "block",
+          "move": "UP"
+        }
+      ]
+    },
+    {
+      "code": 2010,
+      "life": 4,
+      "name": "LeftARight",
+      "shots": [
+        {
+          "from": "block",
+          "move": "LEFT"
+        },
+        {
+          "from": "block",
+          "move": "RIGHT"
+        }
+      ]
+    },
+    {
+      "code": 2011,
+      "life": 4,
+      "name": "UpLeftADownLeft",
+      "shots": [
+        {
+          "from": "block",
+          "move": "UPLEFT"
+        },
+        {
+          "from": "block",
+          "move": "DOWNLEFT"
+        }
+      ]
+    },
+    {
+      "code": 2012,
+      "life": 4,
+      "name": "UpRightADownRight",
+      "shots": [
+        {
+          "from": "block",
+          "move": "UPRIGHT"
+        },
+        {
+          "from": "block",
+          "move": "DOWNRIGHT"
+        }
+      ]
+    },
+    {
+      "code": 2013,
+      "life": 4,
+      "name": "UpLeftALeftADownLeft",
+      "shots": [
+        {
+          "from": "block",
+          "move": "UPLEFT"
+        },
+        {
+          "from": "block",
+          "move": "LEFT"
+        },
+        {
+          "from": "block",
+          "move": "DOWNLEFT"
+        }
+      ]
+    },
+    {
+      "code": 2014,
+      "life": 4,
+      "name": "UpRightARightADownRight",
+      "shots": [
+        {
+          "from": "block",
+          "move": "UPRIGHT"
+        },
+        {
+          "from": "block",
+          "move": "RIGHT"
+        },
+        {
+          "from": "block",
+          "move": "DOWNRIGHT"
+        }
+      ]
+    },
+    {
+      "code": 2015,
+      "life": 4,
+      "name": "DownLeftADownADownRight",
+      "shots": [
+        {
+          "from": "block",
+          "move": "DOWNLEFT"
+        },
+        {
+          "from": "block",
+          "move": "DOWN"
+        },
+        {
+          "from": "block",
+          "move": "DOWNRIGHT"
+        }
+      ]
+    },
+    {
+      "code": 2018,
+      "life": 5,
+      "name": "AllAround",
+      "shots": [
+        {
+          "from": "block",
+          "move": "DOWNLEFT"
+        },
+        {
+          "from": "block",
+          "move": "DOWN"
+        },
+        {
+          "from": "block",
+          "move": "DOWNRIGHT"
+        },
+        {
+          "from": "block",
+          "move": "UPLEFT"
+        },
+        {
+          "from": "block",
+          "move": "UP"
+        },
+        {
+          "from": "block",
+          "move": "UPRIGHT"
+        },
+        {
+          "from": "block",
+          "move": "LEFT"
+        },
+        {
+          "from": "block",
+          "move": "RIGHT"
+        }
+      ]
+    },
+    {
+      "code": 2048,
+      "life": 6,
+      "name": "SmallBeam",
+      "shots": [
+        {
+          "col": "random",
+          "from": "top",
+          "move": "DOWN"
+        }
+      ]
+    },
+    {
+      "code": 2049,
+      "life": 6,
+      "name": "ThreeBeam",
+      "shots": [
+        {
+          "col": "random",
+          "from": "top",
+          "move": "DOWN"
+        },
+        {
+          "col": "random",
+          "from": "top",
+          "move": "DOWN"
+        },
+        {
+          "col": "random",
+          "from": "top",
+          "move": "DOWN"
+        }
+      ]
+    },
+    {
+      "code": 2050,
+      "column": {
+        "max": 22,
+        "min": 1
+      },
+      "life": 6,
+      "name": "WideBeam",
+      "shots": [
+        {
+          "col": "column",
+          "from": "top",
+          "move": "DOWN"
+        },
+        {
+          "col": "column",
+          "dx": -1,
+          "from": "top",
+          "move": "DOWN"
+        },
+        {
+          "col": "column",
+          "dx": 1,
+          "from": "top",
+          "move": "DOWN"
+        }
+      ]
+    },
+    {
+      "code": 2051,
+      "life": 6,
+      "name": "SmallBox",
+      "shots": [
+        {
+          "from": "player",
+          "move": "SmallBox"
+        }
+      ]
+    },
+    {
+      "code": 2052,
+      "life": 8,
+      "name": "MediumBox",
+      "shots": [
+        {
+          "from": "player",
+          "jitter": 1,
+          "move": "MediumBox"
+        }
+      ]
+    },
+    {
+      "code": 2053,
+      "life": 10,
+      "name": "LargeBox",
+      "shots": [
+        {
+          "from": "player",
+          "jitter": 2,
+          "move": "LargeBox"
+        }
+      ]
+    },
+    {
+      "code": 2054,
+      "life": 10,
+      "name": "RainDown",
+      "shots": [
+        {
+          "from": "block",
+          "move": "Rain"
+        }
+      ]
+    }
+  ],
+  "format": "georush-attacks/1"
+}

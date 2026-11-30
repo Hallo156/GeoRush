@@ -1,0 +1,441 @@
+{
+  "attack_color": "#FFFF00",
+  "enemy_marker_color": "#FFFFFF",
+  "format": "georush-tiles/1",
+  "tiles": [
+    {
+      "code": 0,
+      "color": "#FFFFFF",
+      "kind": "leer",
+      "name": "Leer",
+      "timestop": "#FFFFFF"
+    },
+    {
+      "code": 1,
+      "color": "#32C8FF",
+      "kind": "spieler",
+      "name": "Spieler aktiv",
+      "timestop": "#32C8FF"
+    },
+    {
+      "code": 2,
+      "color": "#0000FF",
+      "kind": "spieler",
+      "name": "Spieler wartend",
+      "timestop": "#0000FF"
+    },
+    {
+      "code": 4,
+      "color": {
+        "effect": "rainbow"
+      },
+      "kind": "ziel",
+      "name": "Ziel"
+    },
+    {
+      "code": 5,
+      "color": {
+        "base": "#323232",
+        "effect": "key"
+      },
+      "kind": "schluessel",
+      "name": "Schlüssel 1"
+    },
+    {
+      "code": 6,
+      "color": {
+        "base": "#4B4B4B",
+        "effect": "key"
+      },
+      "kind": "schluessel",
+      "name": "Schlüssel 2"
+    },
+    {
+      "code": 7,
+      "color": {
+        "base": "#646464",
+        "effect": "key"
+      },
+      "kind": "schluessel",
+      "name": "Schlüssel 3"
+    },
+    {
+      "code": 8,
+      "color": {
+        "base": "#7D7D7D",
+        "effect": "key"
+      },
+      "kind": "schluessel",
+      "name": "Schlüssel 4"
+    },
+    {
+      "code": 9,
+      "color": {
+        "base": "#969696",
+        "effect": "key"
+      },
+      "kind": "schluessel",
+      "name": "Schlüssel 5"
+    },
+    {
+      "code": 10,
+      "color": "#FF0000",
+      "kind": "gegner",
+      "name": "Läufer rechts"
+    },
+    {
+      "code": 11,
+      "color": "#FF0000",
+      "kind": "gegner",
+      "name": "Läufer links"
+    },
+    {
+      "code": 15,
+      "color": "#7D0000",
+      "kind": "gegner",
+      "name": "Flieger runter"
+    },
+    {
+      "code": 16,
+      "color": "#7D0000",
+      "kind": "gegner",
+      "name": "Flieger hoch"
+    },
+    {
+      "code": 19,
+      "color": "#4B0000",
+      "kind": "gefahr",
+      "name": "Strahl"
+    },
+    {
+      "code": 20,
+      "color": "#4B0000",
+      "kind": "gefahr",
+      "name": "Todesblock"
+    },
+    {
+      "code": 30,
+      "color": {
+        "base": "#960096",
+        "effect": "portal"
+      },
+      "kind": "portal",
+      "name": "Portal 1"
+    },
+    {
+      "code": 31,
+      "color": {
+        "base": "#AF3200",
+        "effect": "portal"
+      },
+      "kind": "portal",
+      "name": "Portal 2"
+    },
+    {
+      "code": 32,
+      "color": {
+        "base": "#32007D",
+        "effect": "portal"
+      },
+      "kind": "portal",
+      "name": "Portal 3"
+    },
+    {
+      "code": 33,
+      "color": {
+        "base": "#007D32",
+        "effect": "portal"
+      },
+      "kind": "portal",
+      "name": "Portal 4"
+    },
+    {
+      "code": 34,
+      "color": {
+        "base": "#7D4B00",
+        "effect": "portal"
+      },
+      "kind": "portal",
+      "name": "Portal 5"
+    },
+    {
+      "code": 35,
+      "color": "#323232",
+      "kind": "tuer",
+      "name": "Tür 1"
+    },
+    {
+      "code": 36,
+      "color": "#4B4B4B",
+      "kind": "tuer",
+      "name": "Tür 2"
+    },
+    {
+      "code": 37,
+      "color": "#646464",
+      "kind": "tuer",
+      "name": "Tür 3"
+    },
+    {
+      "code": 38,
+      "color": "#7D7D7D",
+      "kind": "tuer",
+      "name": "Tür 4"
+    },
+    {
+      "code": 39,
+      "color": "#969696",
+      "kind": "tuer",
+      "name": "Tür 5"
+    },
+    {
+      "code": 40,
+      "color": "#000000",
+      "kind": "wand",
+      "name": "Wand"
+    },
+    {
+      "code": 41,
+      "color": "#969696",
+      "kind": "wand",
+      "name": "Wand hell"
+    },
+    {
+      "code": 42,
+      "color": "#323232",
+      "kind": "wand",
+      "name": "Wand dunkel"
+    },
+    {
+      "code": 43,
+      "color": "#1E1E1E",
+      "kind": "wand",
+      "name": "Wand sehr dunkel"
+    },
+    {
+      "code": 44,
+      "color": "#FFC800",
+      "kind": "wand",
+      "name": "Wand orange"
+    },
+    {
+      "code": 45,
+      "color": "#FFFF00",
+      "kind": "wand",
+      "name": "Wand gelb"
+    },
+    {
+      "code": 80,
+      "color": {
+        "door": 85,
+        "effect": "button"
+      },
+      "kind": "schalter",
+      "name": "Schalter 1"
+    },
+    {
+      "code": 81,
+      "color": {
+        "door": 86,
+        "effect": "button"
+      },
+      "kind": "schalter",
+      "name": "Schalter 2"
+    },
+    {
+      "code": 82,
+      "color": {
+        "door": 87,
+        "effect": "button"
+      },
+      "kind": "schalter",
+      "name": "Schalter 3"
+    },
+    {
+      "code": 83,
+      "color": {
+        "door": 88,
+        "effect": "button"
+      },
+      "kind": "schalter",
+      "name": "Schalter 4"
+    },
+    {
+      "code": 84,
+      "color": {
+        "door": 89,
+        "effect": "button"
+      },
+      "kind": "schalter",
+      "name": "Schalter 5"
+    },
+    {
+      "code": 85,
+      "color": {
+        "base": "#00FA32",
+        "effect": "door",
+        "lock": 1
+      },
+      "kind": "schalttuer",
+      "name": "Schalttür 1",
+      "timestop": {
+        "base": "#00FA32",
+        "effect": "door",
+        "lock": 1
+      }
+    },
+    {
+      "code": 86,
+      "color": {
+        "base": "#00C864",
+        "effect": "door",
+        "lock": 2
+      },
+      "kind": "schalttuer",
+      "name": "Schalttür 2",
+      "timestop": {
+        "base": "#00C864",
+        "effect": "door",
+        "lock": 2
+      }
+    },
+    {
+      "code": 87,
+      "color": {
+        "base": "#009696",
+        "effect": "door",
+        "lock": 3
+      },
+      "kind": "schalttuer",
+      "name": "Schalttür 3",
+      "timestop": {
+        "base": "#009696",
+        "effect": "door",
+        "lock": 3
+      }
+    },
+    {
+      "code": 88,
+      "color": {
+        "base": "#0064C8",
+        "effect": "door",
+        "lock": 4
+      },
+      "kind": "schalttuer",
+      "name": "Schalttür 4",
+      "timestop": {
+        "base": "#0064C8",
+        "effect": "door",
+        "lock": 4
+      }
+    },
+    {
+      "code": 89,
+      "color": {
+        "base": "#0032FA",
+        "effect": "door",
+        "lock": 5
+      },
+      "kind": "schalttuer",
+      "name": "Schalttür 5",
+      "timestop": {
+        "base": "#0032FA",
+        "effect": "door",
+        "lock": 5
+      }
+    },
+    {
+      "code": 98,
+      "color": {
+        "effect": "fade"
+      },
+      "kind": "ziel",
+      "name": "Ziel Finale"
+    },
+    {
+      "code": 99,
+      "color": "#000000",
+      "kind": "wand",
+      "name": "Rand"
+    },
+    {
+      "code": 660,
+      "color": "#FFFFFF",
+      "kind": "geheim",
+      "name": "Geheimtor"
+    },
+    {
+      "code": 661,
+      "color": "#FFFFFF",
+      "kind": "geheim",
+      "name": "Geheimtor verschlossen"
+    },
+    {
+      "code": 662,
+      "color": "#FFFFFF",
+      "kind": "geheim",
+      "name": "Geheimschlüssel"
+    },
+    {
+      "code": 999,
+      "color": "#DCFFFF",
+      "kind": "spur",
+      "name": "Spielerspur",
+      "timestop": "#FFFFFF"
+    },
+    {
+      "code": 1000,
+      "color": {
+        "base": "#FFC8C8",
+        "effect": "enemy_trail"
+      },
+      "kind": "spur",
+      "name": "Gegnerspur",
+      "timestop": "#FFFFFF"
+    },
+    {
+      "code": 1001,
+      "color": "#FF9696",
+      "kind": "spur",
+      "name": "Strahlspur 1",
+      "timestop": "#FFFFFF"
+    },
+    {
+      "code": 1002,
+      "color": "#FF6464",
+      "kind": "spur",
+      "name": "Strahlspur 2",
+      "timestop": "#FFFFFF"
+    },
+    {
+      "code": 1003,
+      "color": "#FF3232",
+      "kind": "spur",
+      "name": "Strahlspur 3",
+      "timestop": "#FFFFFF"
+    },
+    {
+      "code": 2201,
+      "color": "#969696",
+      "kind": "deko",
+      "name": "Deko hell",
+      "timestop": "#969696"
+    },
+    {
+      "code": 2202,
+      "color": "#323232",
+      "kind": "deko",
+      "name": "Deko dunkel",
+      "timestop": "#323232"
+    },
+    {
+      "code": 9999,
+      "color": {
+        "effect": "rainbow2"
+      },
+      "kind": "faehigkeit",
+      "name": "Zeitstopp"
+    }
+  ],
+  "unknown_color": "#000000"
+}

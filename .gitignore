@@ -1,0 +1,12 @@
+# Build output (pure output, may be deleted at any time)
+build/
+.vs/
+*.user
+*.obj
+*.exe
+*.pdb
+*.ilk
+
+# Editor working state
+editor/history/
+__pycache__/

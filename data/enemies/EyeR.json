@@ -1,0 +1,15 @@
+{
+  "animations": [
+    {
+      "destroy": false,
+      "moves": ["Frozen", "Idle", "Frozen", "Idle", "Frozen", "Idle", "Frozen", "Idle", "Frozen", "Idle", "Frozen", "Idle"]
+    }
+  ],
+  "can_fly": true,
+  "code": -14,
+  "format": "georush-enemy/1",
+  "immune": false,
+  "mirror_of": "Eye",
+  "name": "EyeR",
+  "shutdown_lock": 0
+}

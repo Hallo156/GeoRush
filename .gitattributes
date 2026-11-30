@@ -1,2 +1,8 @@
-# Auto detect text files and perform LF normalization
 * text=auto
+# The content files are written by the editor with LF; a checkout keeps them that way.
+*.json text eol=lf
+*.wav binary
+*.ttf binary
+*.ico binary
+*.png binary
+*.ser binary

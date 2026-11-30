@@ -1,0 +1,25 @@
+{
+  "animations": [
+    {
+      "destroy": false,
+      "frames": [
+        [
+          [  42,  20]
+        ],
+        [
+          [  42,  44]
+        ],
+        [
+          [  42,2001]
+        ]
+      ],
+      "moves": ["Frozen", "Frozen", "Frozen", "Frozen", "Frozen", "Frozen", "Frozen", "Frozen", "Frozen", "Frozen", "Idle", "Frozen", "Frozen", "Idle", "Idle"]
+    }
+  ],
+  "can_fly": false,
+  "code": -5,
+  "format": "georush-enemy/1",
+  "immune": false,
+  "name": "ShooterRight",
+  "shutdown_lock": 0
+}

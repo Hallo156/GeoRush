@@ -1,0 +1,13 @@
+{
+  "format": "georush-campaign/1",
+  "loading": "Empty",
+  "modes": {
+    "challenge": ["ButtonsAndDoors", "FriendInNeed", "Saviour", "BeamingAway", "OhNoRats", "NowItJumps", "MoreThanOne", "WhatAKey", "OhNoHesHot", "ANewHope", "ButWhatIfNo", "ThePriestsAreComing", "CanYouSurvive", "NowWithThree", "AndThatsItFolks"],
+    "normal": ["Start", "JumpMechanic", "JumpHigh", "Key", "FallDeath", "DodgeKey", "FirstSight", "TheKeyHeist", "PingPong", "TelePforter", "GlidingPforter", "OurPforter", "ThereIsAnother", "DownWeGo", "FlyingWithFriends", "EndOfTheBeginning", "RushRush", "TheFall", "TheHearts", "Run"],
+    "secret": ["Extra1", "Extra2", "Extra3"]
+  },
+  "music": {
+    "levels": ["Music1.wav", "Music2.wav", "Music3.wav", "Music4.wav", "Music5.wav"],
+    "menu": "Music1.wav"
+  }
+}

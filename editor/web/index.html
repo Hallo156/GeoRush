@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Levelwerk</title>
+<script>try { if (localStorage.getItem('levelwerk.theme') === 'light') document.documentElement.dataset.theme = 'light'; } catch (e) { /* kein Speicher: dunkel */ }</script>
+<link rel="stylesheet" href="/web/style.css">
+</head>
+<body>
+<header id="top">
+  <b class="brand"><span class="logo">L</span>Levelwerk <span class="sub">GeoRush</span></b>
+  <span class="sep"></span>
+  <button id="btnUndo" title="Rückgängig (Strg+Z)" disabled>↶ Rückgängig</button>
+  <button id="btnRedo" title="Wiederholen (Strg+Y)" disabled>↷ Wiederholen</button>
+  <span id="lastStep" class="job"></span>
+  <span class="grow"></span>
+  <button id="btnCheck" class="chip-btn" title="Die Prüfung des Spiels (GeoRush.exe --check-data). Klick: Befunde zeigen"><span id="checkDot" class="dot"></span><span id="checkText">Prüfung …</span></button>
+  <span class="sep"></span>
+  <select id="playMode" title="Wie das Spiel startet">
+    <option value="test">nur dieses Level</option>
+    <option value="normal">in seinem Modus</option>
+  </select>
+  <button id="btnPlay" class="primary" title="Das gewählte Level im Spiel starten (Strg+Enter)">▶ Spielen</button>
+  <span class="sep"></span>
+  <button id="btnTheme" title="Helle oder dunkle Seite">Hell</button>
+  <button id="btnQuit" title="Den Editor-Server beenden">Beenden</button>
+</header>
+
+<nav id="areas" aria-label="Bereiche"></nav>
+
+<main id="main">
+  <!-- 1 Levels -->
+  <section class="area" id="area-levels" hidden>
+    <div class="side">
+      <div class="side-head"><input id="lvSearch" type="search" placeholder="Level suchen …"><button id="lvNew" title="Ein neues Level anlegen">+ Neu</button></div>
+      <div class="side-list" id="lvList"></div>
+    </div>
+    <div class="center">
+      <div class="toolbar" id="lvTools"></div>
+      <div class="canvas-wrap" id="lvWrap"><canvas id="lvCanvas"></canvas></div>
+    </div>
+    <div class="insp">
+      <div class="panel">
+        <h3>Palette</h3>
+        <div class="pal-current" id="lvCurrent"></div>
+        <div class="palette" id="lvPalette"></div>
+        <p class="hint">Links malt die gewählte Kachel, rechts malt <b>Leer</b>. <kbd>Alt</kbd>+Klick nimmt eine Kachel auf.</p>
+      </div>
+      <div class="panel">
+        <h3>Fenster <span class="chip" id="lvScreenCount"></span></h3>
+        <canvas id="lvMap" class="map"></canvas>
+        <p class="hint">Jedes Feld ist ein Spielfenster. Klick wählt, Ziehen verschiebt.</p>
+        <div class="row"><button id="lvAddScreen">+ Fenster</button><button id="lvDelScreen" class="ghost">Fenster entfernen</button></div>
+      </div>
+      <div class="panel">
+        <h3>Level</h3>
+        <label class="field">Name<span class="row"><input id="lvName"><button id="lvRename">Umbenennen</button></span></label>
+        <label class="field">Musik<select id="lvMusic"></select></label>
+        <div class="field">Kampagne<div id="lvUses" class="uses"></div></div>
+        <div class="row"><button id="lvPlay" class="primary">▶ Spielen</button><button id="lvDuplicate">Kopieren</button><button id="lvDelete" class="ghost danger-text">Löschen</button></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2 Kampagne -->
+  <section class="area" id="area-campaign" hidden>
+    <div class="center scroll"><div class="board" id="cpBoard"></div></div>
+    <div class="insp">
+      <div class="panel">
+        <h3>Ladebildschirm</h3>
+        <select id="cpLoading"></select>
+        <p class="hint">Das Level, das vor dem ersten Level eines Laufs zu sehen ist.</p>
+      </div>
+      <div class="panel">
+        <h3>So geht's</h3>
+        <p class="hint">Levels mit der Maus in eine Folge ziehen; die Reihenfolge ist die Reihenfolge im Spiel. Ziehen nach <b>Nicht verwendet</b> nimmt ein Level aus der Folge. Doppelklick öffnet es zum Bearbeiten.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3 Gegner -->
+  <section class="area" id="area-enemies" hidden>
+    <div class="side">
+      <div class="side-head"><input id="enSearch" type="search" placeholder="Gegner suchen …"><button id="enNew" title="Einen neuen Gegner anlegen">+ Neu</button></div>
+      <div class="side-list" id="enList"></div>
+    </div>
+    <div class="center">
+      <div class="toolbar" id="enTools"></div>
+      <div class="canvas-wrap" id="enWrap"><canvas id="enCanvas"></canvas><div class="overlay-note" id="enNote" hidden></div></div>
+      <div class="timeline" id="enTimeline"></div>
+    </div>
+    <div class="insp">
+      <div class="panel">
+        <h3>Palette</h3>
+        <div class="pal-current" id="enCurrent"></div>
+        <div class="palette" id="enPalette"></div>
+        <p class="hint">Rechts malt <b>Durchsichtig</b> (−1): dort bleibt das Level sichtbar.</p>
+      </div>
+      <div class="panel">
+        <h3>Gegner</h3>
+        <label class="field">Name<span class="row"><input id="enName"><button id="enRename">Umbenennen</button></span></label>
+        <label class="field">Code<input id="enCode" readonly title="Codes sind Vertrag: Levels verweisen darauf"></label>
+        <label class="check"><input type="checkbox" id="enFly"> kann fliegen</label>
+        <label class="check"><input type="checkbox" id="enImmune"> unverwundbar</label>
+        <label class="field">Hält Schalttür offen<select id="enLock"></select></label>
+        <label class="field">Spiegelbild von<select id="enMirror"></select></label>
+        <label class="field">Bildgröße dieser Animation<span class="row"><input id="enW" type="number" min="1" max="24"> × <input id="enH" type="number" min="1" max="24"><button id="enResize">Ändern</button></span></label>
+        <div class="row"><button id="enDuplicate">Kopieren</button><button id="enDelete" class="ghost danger-text">Löschen</button></div>
+      </div>
+      <div class="panel">
+        <h3>Bewegungsfolge <span class="chip" id="enMoveCount"></span></h3>
+        <div class="moves" id="enMoves"></div>
+        <div class="row"><select id="enMoveKind"></select><button id="enMoveAdd">+ Schritt</button></div>
+        <p class="hint">Ein Schritt je Spieltakt, danach von vorn. Die Prüfung meldet, wenn Schritte und Bilder nicht zusammenpassen.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4 Angriffe -->
+  <section class="area" id="area-attacks" hidden>
+    <div class="side"><div class="side-list" id="atList"></div></div>
+    <div class="center"><div class="canvas-wrap" id="atWrap"><canvas id="atSketch"></canvas></div><p class="hint center-hint">Skizze: wohin die Schüsse eines Angriffsfelds fliegen. Die genaue Bahn rechnet das Spiel.</p></div>
+    <div class="insp">
+      <div class="panel">
+        <h3>Angriff</h3>
+        <label class="field">Code<input id="atCode" readonly title="Codes sind Vertrag: Gegner-Bilder verweisen darauf"></label>
+        <label class="field">Name<input id="atName"></label>
+        <label class="field">Lebensdauer (Takte)<input id="atLife" type="number" min="1" max="99"></label>
+      </div>
+      <div class="panel">
+        <h3>Schüsse</h3>
+        <div id="atShots" class="shots"></div>
+        <button id="atShotAdd">+ Schuss</button>
+      </div>
+      <div class="panel"><h3>Benutzt von</h3><div id="atUsers" class="uses"></div></div>
+    </div>
+  </section>
+
+  <!-- 5 Tiles & Farben -->
+  <section class="area" id="area-tiles" hidden>
+    <div class="center scroll">
+      <p class="note">Codes sind ein Vertrag mit den Levels und dem Spiel: Name, Gruppe und Farben sind frei, die Nummer nicht.</p>
+      <table class="tiles" id="tlTable"></table>
+    </div>
+    <div class="insp">
+      <div class="panel">
+        <h3>Vorschau</h3>
+        <select id="tlPreviewLevel"></select>
+        <canvas id="tlPreview" class="preview"></canvas>
+        <label class="check"><input type="checkbox" id="tlTimestop"> wie im Zeitstopp</label>
+      </div>
+      <div class="panel">
+        <h3>Sonderfarben</h3>
+        <label class="field">Angriffsfelder<input type="color" id="tlAttack"></label>
+        <label class="field">Gegner-Startfeld<input type="color" id="tlEnemy"></label>
+        <label class="field">Unbekannter Code<input type="color" id="tlUnknown"></label>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6 Musik -->
+  <section class="area" id="area-music" hidden>
+    <div class="center scroll">
+      <table class="music" id="muTable"></table>
+      <audio id="muAudio" controls preload="none"></audio>
+      <h3 class="subhead">Feste Stücke je Level</h3>
+      <div class="level-music" id="muLevels"></div>
+    </div>
+    <div class="insp">
+      <div class="panel">
+        <h3>Menü</h3>
+        <select id="muMenu"></select>
+      </div>
+      <div class="panel">
+        <h3>Neue Stücke</h3>
+        <p class="hint">WAV mit 16 bit (Stereo, 48 kHz wie die vorhandenen) nach <code>data/music</code> legen und die Seite neu laden. Ein Level ohne festes Stück spielt eines aus dem Zufallspool.</p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<aside id="findings" hidden>
+  <div class="fhead"><b>Befunde</b><span id="findSummary" class="chip"></span><span class="grow"></span><button id="findClose" class="ghost">✕</button></div>
+  <div id="findList" class="flist"></div>
+</aside>
+
+<footer id="status"><span id="statusText">Bereit.</span><span class="grow"></span><span id="statusKeys" class="mute"></span></footer>
+<div id="toasts"></div>
+<dialog id="dlg"><form method="dialog"><h3 id="dlgTitle"></h3><p id="dlgText"></p><input id="dlgInput"><div class="row end"><button value="cancel" class="ghost">Abbrechen</button><button value="ok" id="dlgOk" class="primary">OK</button></div></form></dialog>
+
+<script type="module" src="/web/app.js"></script>
+</body>
+</html>

@@ -144,6 +144,8 @@ void ResetMenu()
     m.hoverFrom = m.turnFrom = -1;
     m.hoverAt = m.turnAt = m.logAt = -1e9;
     m.logFrom = std::string::npos;
+    m.splash = false;
+    m.splashAt = -1e9;
     g_save = SaveState{};
     g_menuRng.SetSeed(int64_t(kSeed));
 }
@@ -240,6 +242,69 @@ void MenuChecks()
     for (int y = 156; y < 192 && !moved; ++y)
         for (int x = 60; x < 190 && !moved; ++x) moved = s0[size_t(y) * 760 + size_t(x)] != s1[size_t(y) * 760 + size_t(x)];
     if (!moved) Problem("menu: the stripes under the mouse do not flow");
+    ResetMenu();
+}
+
+// The Einspiel before the menu (DEV's surveys, rounds 24 and 25): the card while it comes up, on the bell
+// and fanned out, the menu popping in after it. It shows at start, ends by itself after Splash::kMs and
+// on a key or a click, and the menu that follows is the menu; the front panel is the player's cube.
+void SplashChecks()
+{
+    Surface s;
+    const std::pair<double, const char*> beats[3] = {{900, "rise"}, {Sting::kBellMs, "bell"}, {2200, "fanned"}};
+    for (const auto& b : beats)
+    {
+        DrawSplash(s, int(kW), int(kH), 1.0f, b.first);
+        Keep(s, std::string("splash_") + b.second);
+    }
+    RECT mark{};
+    DrawSplash(s, int(kW * 1.5f), int(kH * 1.5f), 1.5f, 2200, &mark);
+    Keep(s, "splash_fanned_x150");
+    // The front panel (canvas 146..366, 128..348 of the mark) below its visor is the player's cyan.
+    {
+        const float k = 132.0f * 1.5f / 199.0f;
+        const int x = mark.left + int(99.9f * k), y = mark.top + int((45.44f + 0.8f * 105.6f) * k);
+        const uint32_t p = s.px[size_t(y) * size_t(s.w) + size_t(x)];
+        if (Light(p) < 300 || (p & 0xFF) < 200 || ((p >> 16) & 0xFF) > 120) Problem("splash: the front panel is not the player's cyan");
+        // The panels are blocks of the game (round 25): the front one's top face runs up and to the right,
+        // lit cyan, half its depth (a ninth of its size) above its top edge, left of the panel behind it.
+        const float size = 105.6f * k;
+        const int fx = x - int(0.25f * size), fy = mark.top + int(45.44f * k) - int(0.05f * size + 0.5f);
+        const uint32_t q = s.px[size_t(fy) * size_t(s.w) + size_t(fx)];
+        if ((q & 0xFF) < 220 || ((q >> 16) & 0xFF) > 140) Problem("splash: the panels are not blocks with their faces up and to the right");
+    }
+
+    ResetMenu();
+    DemoSave();
+    g_menu.clock = 1000;
+    const std::vector<uint32_t> menu = MenuPixels();
+    MenuSplashStart();
+    if (!g_menu.splash) Problem("splash: it does not start");
+    const std::vector<uint32_t> card = MenuPixels();
+    if (card == menu) Problem("splash: the menu shows instead of the Einspiel");
+    MenuTick(Splash::kMs - 50);
+    if (!g_menu.splash) Problem("splash: it ends before its time");
+    MenuTick(60);
+    if (g_menu.splash) Problem("splash: it does not end by itself after %.1f s", Splash::kMs / 1000.0);
+    // The menu pops in (against the same menu at the same time, standing), and stands after kTurnMs.
+    const auto standing = [&]() {
+        const double at = g_menu.turnAt;
+        g_menu.turnAt = -1e9;
+        const std::vector<uint32_t> v = MenuPixels();
+        g_menu.turnAt = at;
+        return v;
+    };
+    MenuTick(250);
+    KeepMenu("after_splash", 1.0f, false);
+    if (MenuPixels() == standing()) Problem("splash: the menu does not pop in after it");
+    MenuTick(300);
+    if (MenuPixels() != standing()) Problem("splash: the menu has not settled 0.5 s after it");
+    MenuSplashStart();
+    MenuProc(nullptr, WM_KEYDOWN, 'A', 0);
+    if (g_menu.splash) Problem("splash: a key does not skip it");
+    MenuSplashStart();
+    MenuProc(nullptr, WM_LBUTTONDOWN, 0, 0);
+    if (g_menu.splash) Problem("splash: a click does not skip it");
     ResetMenu();
 }
 
@@ -848,6 +913,7 @@ int wmain(int argc, wchar_t** argv)
 
     MenuPictures();
     MenuChecks();
+    SplashChecks();
     LevelPictures();
     FeaturePictures();
     FlowPictures();

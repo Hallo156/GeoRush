@@ -1,6 +1,9 @@
 // The page's one way to the server: the content as the server last sent it, and every change as a
 // batch of ops against the hash the page saw. A 409 means the files changed elsewhere: the page
 // reloads instead of overwriting them.
+import { log, toast } from './ui.js';
+
+export { toast };
 
 export const S = {
   hash: null,
@@ -14,15 +17,6 @@ export const S = {
 const subs = new Set();
 export function onChange(fn) { subs.add(fn); }
 function emit(what) { for (const fn of subs) fn(what); }
-
-export function toast(text, kind = '') {
-  const box = document.getElementById('toasts');
-  const t = document.createElement('div');
-  t.className = 'toast ' + kind;
-  t.textContent = text;
-  box.appendChild(t);
-  setTimeout(() => t.remove(), 4300);
-}
 
 async function call(method, url, body) {
   const opt = { method, headers: {} };
@@ -59,7 +53,7 @@ export function runCheck() {
 
 async function afterWrite(res, okText) {
   if (res.status === 200) {
-    if (okText && res.data.changed && res.data.changed.length) document.getElementById('statusText').textContent = okText;
+    if (okText && res.data.changed && res.data.changed.length) log(okText, 'ok');
     await load();
     return true;
   }
@@ -91,7 +85,7 @@ function replay(url, field, sign) {
     const label = S.history[field];
     if (!label) return;
     const res = await call('POST', url, { base_hash: S.hash });
-    if (await afterWrite(res)) document.getElementById('statusText').textContent = `${sign} ${label}`;
+    if (await afterWrite(res)) toast(`${sign} ${label}`);
   }).catch(() => false);
   return queue;
 }

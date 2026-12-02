@@ -2025,6 +2025,277 @@ const std::vector<uint32_t>& MenuLevelPicture(const Level& lv, int px, int fine)
     return out;
 }
 
+// ---- The Einspiel: the studio's mark before the menu (survey rounds 24 and 25) ----
+// PorismDIMs Studios' mark as ProjektZ opens with it (its hub_screens.inl: DrawSplashMark, SplashLockup,
+// RenderSplash), in the same place, size and outline: three panels lying on the front one's middle while
+// the card fades in, the stack jumping on the bell and fanning out, the name to the right, a light coming
+// up behind; the clock is view/Splash. As DEV chose: the panels are blocks of the game like the menu's
+// boxes (round 25); the front one is the player's cube, cyan, its visor looking about; behind it on the
+// left Levelwerk's grid, on the right hologram stripes flowing; the name in blocks of the game, white and
+// cyan (round 24). The geometry is the logo's own canvas (the SVG's units), turned into pixels by
+// SplashMap.
+
+const uint32_t kSplashCyan = Surface::Pack(50, 200, 255);  // the player's, the menu's accent
+
+// The logo's canvas onto pixels: (ox, oy) is where canvas (0, 0) lands, k the scale; a panel is moved by
+// (dx, dy) canvas units on its way out of the stack, and the whole mark grows by `bump` about the front
+// panel's middle (canvas 256, 238).
+struct SplashMap
+{
+    float ox = 0, oy = 0, k = 1, bump = 1, dx = 0, dy = 0;
+    float X(float x) const { return ox + (28 + 0.48f * (256 + (x + dx - 256) * bump)) * k; }
+    float Y(float y) const { return oy + (18 + 0.48f * (238 + (y + dy - 238) * bump)) * k; }
+};
+
+struct SplashPanel
+{
+    float x0, y0, x1, y1;  // its front, pixels
+    int which;             // 0 back left, 1 back right, 2 front
+    float Size() const { return x1 - x0; }
+    float Radius() const { return 0.12f * Size(); }  // its corners, round as the menu's boxes
+    int Depth() const { return std::max(2, int(0.11f * Size() + 0.5f)); }
+};
+
+// Fills the pixels where `cover(x, y)` (0..1) says so with what `colour(x, y)` gives.
+void SplashFill(Surface& s, float x0, float y0, float x1, float y1, const std::function<float(float, float)>& cover,
+                const std::function<uint32_t(float, float)>& colour)
+{
+    GdiFlush();
+    for (int y = std::max(0, int(y0) - 1); y < std::min(s.h, int(y1) + 2); ++y)
+        for (int x = std::max(0, int(x0) - 1); x < std::min(s.w, int(x1) + 2); ++x)
+        {
+            const float fx = float(x) + 0.5f, fy = float(y) + 0.5f, a = cover(fx, fy);
+            if (a <= 0) continue;
+            uint32_t& p = s.px[size_t(y) * size_t(s.w) + size_t(x)];
+            p = Mix(p, colour(fx, fy), std::min(1.0f, a));
+        }
+}
+
+// Draws `content`, then keeps of it only what lies inside the panel, `inset` pixels in from its outline.
+void SplashInside(Surface& s, const SplashPanel& p, float inset, const std::function<void()>& content)
+{
+    const int m = int(p.Size() * 0.2f) + 4;
+    const RECT box{std::max(0, int(p.x0) - m), std::max(0, int(p.y0) - m), std::min(s.w, int(p.x1) + m), std::min(s.h, int(p.y1) + m)};
+    if (box.left >= box.right || box.top >= box.bottom) return;
+    GdiFlush();
+    const int bw = box.right - box.left;
+    std::vector<uint32_t> before(size_t(bw) * size_t(box.bottom - box.top));
+    for (int y = box.top; y < box.bottom; ++y)
+        std::copy(s.px + size_t(y) * size_t(s.w) + size_t(box.left), s.px + size_t(y) * size_t(s.w) + size_t(box.right),
+                  before.begin() + ptrdiff_t(size_t(y - box.top) * size_t(bw)));
+    content();
+    GdiFlush();
+    for (int y = box.top; y < box.bottom; ++y)
+        for (int x = box.left; x < box.right; ++x)
+        {
+            const float r = p.Radius(), radii[4] = {r, r, r, r};
+            const float keep = std::clamp(0.5f - (SdBox(float(x) + 0.5f, float(y) + 0.5f, p.x0, p.y0, p.x1, p.y1, radii) + inset), 0.0f, 1.0f);
+            if (keep >= 1) continue;
+            uint32_t& px = s.px[size_t(y) * size_t(s.w) + size_t(x)];
+            px = Mix(before[size_t(y - box.top) * size_t(bw) + size_t(x - box.left)], px, keep);
+        }
+}
+
+// Adds light: an ellipse that is brightest in its middle and gone at its rim (ProjektZ's GlowBed).
+void SplashLight(Surface& s, float cx, float cy, float rx, float ry, uint32_t c, float alpha)
+{
+    if (alpha <= 0.001f || rx < 1 || ry < 1) return;
+    GdiFlush();
+    for (int y = std::max(0, int(cy - ry)); y < std::min(s.h, int(cy + ry) + 1); ++y)
+        for (int x = std::max(0, int(cx - rx)); x < std::min(s.w, int(cx + rx) + 1); ++x)
+        {
+            const float fx = (float(x) + 0.5f - cx) / rx, fy = (float(y) + 0.5f - cy) / ry, d2 = fx * fx + fy * fy;
+            if (d2 >= 1) continue;
+            const float a = (1 - d2) * (1 - d2) * alpha;
+            uint32_t& p = s.px[size_t(y) * size_t(s.w) + size_t(x)];
+            const auto ch = [&](int sh) { return std::min(255u, ((p >> sh) & 0xFF) + uint32_t(float((c >> sh) & 0xFF) * a + 0.5f)) << sh; };
+            p = ch(16) | ch(8) | ch(0);
+        }
+}
+
+// A panel's body: a block of the game standing on its own, its faces up and to the right; the two behind
+// dark grey as the menu's boxes, the front one the player's cyan.
+void SplashBlock(Surface& s, const SplashPanel& p)
+{
+    Rounding k;
+    for (float& v : k.r) v = p.Radius();
+    k.e = std::min(p.Radius() * 0.6f, 3.0f);
+    const int x0 = int(p.x0 + 0.5f), y0 = int(p.y0 + 0.5f), x1 = int(p.x1 + 0.5f), y1 = int(p.y1 + 0.5f);
+    const uint32_t c = p.which == 2 ? kSplashCyan : 0x1E1E1E;
+    RoundExtrusion(s, x0, y0, x1, y1, c, k, 0, true, true, p.Depth(), 0);
+    RoundFront(s, x0, y0, x1, y1, c, k, 0, 1, nullptr, -1);
+}
+
+// Behind on the left: Levelwerk's grid, eight cells across, a few of them painted (wall, the player, the
+// colours of two LED fields).
+void SplashGrid(Surface& s, const SplashPanel& p)
+{
+    static const char* const rows[8] = {"........", ".##.....", "......Y.", "...##...", "........", "P....R..", "##.#####", "########"};
+    const float cell = p.Size() / 8.0f;
+    for (int j = 0; j < 8; ++j)
+        for (int i = 0; i < 8; ++i)
+        {
+            const char t = rows[j][i];
+            if (t == '.') continue;
+            const uint32_t c = t == '#' ? 0x3A3F46 : t == 'P' ? kSplashCyan : t == 'R' ? 0xFF4646 : 0xFFDC3C;
+            BlendRect(s, int(p.x0 + cell * float(i) + 0.5f), int(p.y0 + cell * float(j) + 0.5f), int(p.x0 + cell * float(i + 1) + 0.5f),
+                      int(p.y0 + cell * float(j + 1) + 0.5f), c, 1);
+        }
+    for (int i = 1; i < 8; ++i)
+    {
+        const int x = int(p.x0 + cell * float(i) + 0.5f), y = int(p.y0 + cell * float(i) + 0.5f);
+        BlendRect(s, x, int(p.y0), x + 1, int(p.y1), 0x26394F, 0.8f);
+        BlendRect(s, int(p.x0), y, int(p.x1), y + 1, 0x26394F, 0.8f);
+    }
+}
+
+// Behind on the right: hologram stripes flowing through it as under the mouse in the menu, brighter
+// towards the stack it came out of.
+void SplashStripes(Surface& s, const SplashPanel& p, double el)
+{
+    const float period = std::max(6.0f, p.Size() * 0.13f), shift = float(std::fmod(el, 700.0) / 700.0) * period;
+    SplashFill(
+        s, p.x0, p.y0, p.x1, p.y1,
+        [&](float x, float y) {
+            const float u = std::fmod(x - y - shift + 10000 * period, period);
+            return (u < period * 0.5f ? 1.0f : 0.0f) * (0.16f + 0.24f * (1 - (x - p.x0) / std::max(1.0f, p.Size())));
+        },
+        [&](float, float) { return kSplashCyan; });
+}
+
+// In front: the player's visor over the whole panel, looking about while the card comes up, at the viewer
+// from the bell, blinking once.
+void SplashVisor(Surface& s, const SplashPanel& p, double el)
+{
+    Face f;
+    f.x = p.x0, f.y = p.y0, f.w = f.h = p.Size();
+    f.lookX = el < Sting::kBellMs ? 0.85f * float(std::sin(el / 420.0)) : 0.0f;
+    f.open = (el > 2250 && el < 2370) ? 0.0f : 1.0f;
+    DrawFace(s, f, 1);
+}
+
+// The name: "Porism" "DIMs" over "STUDIOS", in letters of five by seven blocks (some narrower).
+const wchar_t* const kSplashName[3] = {L"Porism", L"DIMs", L"STUDIOS"};
+
+const char* const* SplashGlyph(wchar_t ch, int& width)
+{
+    static const char* P[7] = {"11110", "10001", "10001", "11110", "10000", "10000", "10000"};
+    static const char* o[7] = {"00000", "00000", "01110", "10001", "10001", "10001", "01110"};
+    static const char* r[7] = {"0000", "0000", "1011", "1100", "1000", "1000", "1000"};
+    static const char* i[7] = {"1", "0", "1", "1", "1", "1", "1"};
+    static const char* s[7] = {"0000", "0000", "0111", "1000", "0110", "0001", "1110"};
+    static const char* m[7] = {"00000", "00000", "11010", "10101", "10101", "10101", "10101"};
+    static const char* D[7] = {"11110", "10001", "10001", "10001", "10001", "10001", "11110"};
+    static const char* I[7] = {"111", "010", "010", "010", "010", "010", "111"};
+    static const char* M[7] = {"10001", "11011", "10101", "10101", "10001", "10001", "10001"};
+    static const char* S[7] = {"01111", "10000", "10000", "01110", "00001", "00001", "11110"};
+    static const char* T[7] = {"11111", "00100", "00100", "00100", "00100", "00100", "00100"};
+    static const char* U[7] = {"10001", "10001", "10001", "10001", "10001", "10001", "01110"};
+    static const char* O[7] = {"01110", "10001", "10001", "10001", "10001", "10001", "01110"};
+    const char* const* g = ch == L'P' ? P : ch == L'o' ? o : ch == L'r' ? r : ch == L'i' ? i : ch == L's' ? s : ch == L'm' ? m : ch == L'D' ? D
+                         : ch == L'I' ? I : ch == L'M' ? M : ch == L'S' ? S : ch == L'T' ? T : ch == L'U' ? U : O;
+    width = int(std::strlen(g[0]));
+    return g;
+}
+
+// One line of the name at (x, y) (its top) in blocks of b pixels, `depth` deep, letters a block and
+// `extra` pixels apart: Porism white, DIMs cyan, STUDIOS grey. Returns its width; draws only when `draw`.
+int SplashRun(Surface& s, int line, int x, int y, int b, int depth, int extra, bool draw)
+{
+    const wchar_t* text = kSplashName[line];
+    const uint32_t c = line == 0 ? 0xFFFFFF : line == 1 ? kSplashCyan : 0x8C8C8C;
+    int used = 0;
+    // The blocks' faces into the depth first, then every front: a face never lies over a front (R19).
+    for (int pass = 0; pass < (draw ? 2 : 1); ++pass)
+    {
+        used = 0;
+        for (int i = 0; text[i]; ++i)
+        {
+            int gw = 0;
+            const char* const* g = SplashGlyph(text[i], gw);
+            for (int row = 0; draw && row < 7; ++row)
+                for (int col = 0; col < gw; ++col)
+                {
+                    if (g[row][col] != '1') continue;
+                    const int bx = x + used + col * b, by = y + row * b;
+                    if (pass == 0)
+                    {
+                        for (int d = depth; d >= 1; --d) BlendRect(s, bx + d, by - d, bx + b + d, by + b - d, Shade(c, -0.35f), 1);
+                        for (int d = depth; d >= 1; --d) BlendRect(s, bx + d, by - d, bx + b + d - 1, by - d + 1, Shade(c, 0.2f), 1);
+                    }
+                    else
+                    {
+                        // A front in a joint of its own colour, darker, as the game's blocks.
+                        BlendRect(s, bx, by, bx + b, by + b, Shade(c, -0.17f), 1);
+                        BlendRect(s, bx, by, bx + b - std::max(1, b / 7), by + b - std::max(1, b / 7), c, 1);
+                    }
+                }
+            used += gw * b + (text[i + 1] ? extra + b : 0);
+        }
+    }
+    return used;
+}
+
+// The whole card `el` ms in, into s (w x h pixels; `scale` pixels per unit of the menu's 760 x 480).
+// `mark` and `lockup` (if asked) get where the mark and the whole lockup stand once fanned out.
+void DrawSplash(Surface& s, int w, int h, float scale, double el, RECT* mark, RECT* lockup)
+{
+    s.Ensure(w, h);
+    s.FillRect(0, 0, w, h, kSplashGround);
+    const Splash::Motion mo = Splash::At(el);
+    // ProjektZ's mark is 176 pixels of a 640 high card; here as much of the menu's 480.
+    const float k = 132.0f * scale / 199.0f;
+    const int cx = w / 2, cy = h / 2;
+    const int b1 = std::max(2, int(0.84f * float(int(64 * k)) / 7.0f + 0.5f)), b2 = std::max(1, int(0.8f * float(int(27 * k)) / 7.0f + 0.5f));
+    const int spaced1 = int(2 * k), spaced2 = std::max(b2, int(13.5f * k) - b2);
+    const int w1 = SplashRun(s, 0, 0, 0, b1, 0, spaced1, false) + spaced1 + b1 + SplashRun(s, 1, 0, 0, b1, 0, spaced1, false);
+    const int w2 = SplashRun(s, 2, 0, 0, b2, 0, spaced2, false);
+    const int markW = int(206 * k), markH = int(199 * k), gap = int(52 * k);
+    const int totalW = markW + gap + std::max(w1, w2), lx = cx - totalW / 2;
+    if (mark) *mark = RECT{lx, cy - markH / 2, lx + markW, cy + markH / 2};
+    if (lockup) *lockup = RECT{lx, cy - markH / 2, lx + totalW, cy + markH / 2};
+
+    // The light behind the mark, coming up on the bell.
+    SplashLight(s, float(lx + markW / 2), float(cy), float(markW) * 0.85f, float(markW) * 0.82f, 0x509BD4, mo.lit * 0.46f);
+
+    // The panels, back to front, each in its place on the way out of the stack.
+    SplashMap base;
+    base.ox = float(lx) - 51 * k;
+    base.oy = float(cy - markH / 2) - 34 * k;
+    base.k = k;
+    base.bump = mo.bump;
+    const float open = 1 - std::clamp(mo.spread, 0.0f, 1.0f);
+    const auto panel = [&](int which, float ddx, float ddy, float x0, float y0, float x1, float y1) {
+        SplashMap m = base;
+        m.dx = ddx * open;
+        m.dy = ddy * open;
+        return SplashPanel{m.X(x0), m.Y(y0), m.X(x1), m.Y(y1), which};
+    };
+    const SplashPanel left = panel(0, 100, -102, 48, 232, 264, 448), right = panel(1, -112, 94, 258, 34, 478, 254),
+                      front = panel(2, 0, 0, 146, 128, 366, 348);
+    for (const SplashPanel* p : {&left, &right, &front})
+    {
+        // Each block whole before the next: the one in front covers the faces of those behind it.
+        SplashBlock(s, *p);
+        SplashInside(s, *p, 2.0f, [&]() {
+            if (p->which == 0) SplashGrid(s, *p);
+            else if (p->which == 1) SplashStripes(s, *p, el);
+            else SplashVisor(s, *p, el);
+        });
+    }
+
+    // The name.
+    const int tx = lx + markW + gap, between = int(14 * k) + b1, ty = cy - (7 * b1 + between + 7 * b2) / 2;
+    const int used = SplashRun(s, 0, tx, ty, b1, b1 / 3, spaced1, true);
+    SplashRun(s, 1, tx + used + spaced1 + b1, ty, b1, b1 / 3, spaced1, true);
+    SplashRun(s, 2, tx + int(2 * k), ty + 7 * b1 + between, b2, 0, spaced2, true);
+
+    // In and out with the card: everything mixed into the ground.
+    GdiFlush();
+    if (mo.alpha < 1)
+        for (size_t i = 0; i < size_t(w) * size_t(h); ++i) s.px[i] = Mix(kSplashGround, s.px[i], mo.alpha);
+}
+
 GameWin* FindWin(HWND hwnd)
 {
     if (g_mainWin && g_mainWin->hwnd == hwnd) return g_mainWin;

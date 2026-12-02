@@ -28,7 +28,8 @@ Beispiel-Spielstand, Levelauswahl mit offenem und gesperrtem Level unter der Mau
 drei Levels, Geheim-Finale, Abschied), das erste Bild jedes Levels, die Anordnung jedes Mehrfenster-Levels
 auf einem 1920 × 1080-Bildschirm, Zeitstopp-Farben, Schweben, die Fähigkeits-Items, die Story-Blase,
 die Schleudern (still und im Flug), Start-Übergang, Levelwechsel, Tod, Sieg; dazu das Menü mitten in
-einem Seitenwechsel, beim Tippen ins Log und mit Streifen unter der Maus. Die Spielbilder zeigen den Look
+einem Seitenwechsel, beim Tippen ins Log und mit Streifen unter der Maus, das Einspiel (beim Einblenden,
+auf der Glocke, aufgefächert, 150 %) und das Menü, wie es danach aufpoppt. Die Spielbilder zeigen den Look
 des Spiels: ein eigener `Animator` sieht den Stand und liefert das Bild eine Sekunde später (`Settled`),
 wenn alles Begonnene zur Ruhe gekommen ist. Je Bild ein PNG und ein FNV-Hash
 in `frame_hashes.txt`; Probleme (Level startet nicht, Fenster außerhalb des Bildschirms) stehen in
@@ -41,7 +42,11 @@ halbe Blocktiefe zurück und eckige Karte, Konstrukte rund nur außen mit Haarli
 die Figur dahinter, Deko nie auf den Fronten, Parallaxe beim Gehen, Tiefe von Objekten hinter der Wand
 daneben (R19), das Licht der LED-Felder als Parallelogramm. `MenuChecks` prüft die Bewegung des Menüs:
 eine Seite poppt auf und steht nach 0,6 s, ein Log-Eintrag tippt sich und ist nach 4 s ganz da, die Figur
-atmet, die Streifen unter der Maus fließen. `check_baseline.ps1` vergleicht die Hashes mit
+atmet, die Streifen unter der Maus fließen. `SplashChecks` prüft das Einspiel über den echten Ablauf
+des Menüs: es startet, endet nach 3,5 s von selbst und auf eine Taste oder einen Klick, danach poppt das
+Menü auf und steht nach 0,5 s; vorne ist der Spielerwürfel cyan, und die Kästchen sind Blöcke mit
+ihrer Oberseite nach oben rechts. Die Uhr des Einspiels und sein Klang
+(Länge, Glocke nach dem Anstieg, gleich bei jedem Rechnen) sind Unit-Tests (`test_splash.cpp`). `check_baseline.ps1` vergleicht die Hashes mit
 `tests/baseline` (`-Freeze` nur auf DEVs Wort, nachdem jedes geänderte Bild angesehen wurde). GDI-Text ist
 nur auf derselben Maschine pixelgleich.
 

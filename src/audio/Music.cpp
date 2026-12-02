@@ -61,10 +61,11 @@ bool ParseWav(const std::vector<uint8_t>& b, WavData& out, std::string& error)
     return false;
 }
 
-void MusicTrack::Set(WavData&& data)
+void MusicTrack::Set(WavData&& data, bool loop)
 {
     data_ = std::move(data);
     pos_ = 0;
+    loop_ = loop;
 }
 
 void MusicTrack::SetVolume(float percent)
@@ -79,7 +80,7 @@ void MusicTrack::SkipForward(double seconds)
 {
     const size_t frames = data_.Frames();
     if (!frames) return;
-    pos_ = (pos_ + size_t(seconds * data_.rate)) % frames;
+    pos_ = loop_ ? (pos_ + size_t(seconds * data_.rate)) % frames : std::min(frames, pos_ + size_t(seconds * data_.rate));
 }
 
 void MusicTrack::Mix(int16_t* out, int frames, int channels)
@@ -93,12 +94,17 @@ void MusicTrack::Mix(int16_t* out, int frames, int channels)
     const int src = data_.channels;
     for (int f = 0; f < frames; ++f)
     {
+        if (pos_ >= total)  // played once: silence from here
+        {
+            for (int c = 0; c < channels; ++c) out[f * channels + c] = 0;
+            continue;
+        }
         const int16_t* in = &data_.samples[pos_ * size_t(src)];
         for (int c = 0; c < channels; ++c)
         {
             const int s = in[c < src ? c : src - 1];
             out[f * channels + c] = int16_t(std::clamp(int(s * gain_), -32768, 32767));
         }
-        if (++pos_ == total) pos_ = 0;
+        if (++pos_ == total && loop_) pos_ = 0;
     }
 }

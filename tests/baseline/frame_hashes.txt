@@ -81,6 +81,7 @@ f1aceafcd4dd0097  frame_level_WhatAKey_s0.png
 daf35b49ce9fbc57  frame_level_WhatAKey_s1.png
 29a58348da5c5ad7  frame_menu_about.png
 af52e147a0e45467  frame_menu_about_x150.png
+b609ac32719f1244  frame_menu_after_splash.png
 be04ba0a8c521e6f  frame_menu_hover_nav.png
 ac68d66bddf34097  frame_menu_levels_challenge.png
 b9856f39e02d7ab0  frame_menu_levels_hover_cleared.png
@@ -97,6 +98,10 @@ c97df642ae43ff4b  frame_menu_secret_finale.png
 6ef0c7a0fff51345  frame_menu_turn_pop.png
 44b2a781d4f26bbb  frame_next_00_wipe.png
 9cd89cca461f0173  frame_next_01_number.png
+da0907052375e811  frame_splash_bell.png
+fffb3472c4f2953c  frame_splash_fanned.png
+feea0585dd7eabdf  frame_splash_fanned_x150.png
+05e5a178ef2735ff  frame_splash_rise.png
 705fc675e730dbaa  frame_start_00_wipe.png
 5be680fcf14c93ae  frame_start_01_wipe_mid.png
 bf48804f26e24613  frame_start_02_number.png

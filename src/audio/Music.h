@@ -18,8 +18,10 @@ bool ParseWav(const std::vector<uint8_t>& bytes, WavData& out, std::string& erro
 class MusicTrack
 {
 public:
-    void Set(WavData&& data);
-    void Clear() { data_ = WavData(); pos_ = 0; }
+    // `loop` false: played once, then silence (Done).
+    void Set(WavData&& data, bool loop = true);
+    void Clear() { data_ = WavData(); pos_ = 0; loop_ = true; }
+    bool Done() const { return !loop_ && pos_ >= data_.Frames(); }
     bool Empty() const { return data_.Frames() == 0; }
     int Channels() const { return data_.channels; }
     int Rate() const { return data_.rate; }
@@ -38,5 +40,6 @@ public:
 private:
     WavData data_;
     size_t pos_ = 0;
+    bool loop_ = true;
     float gain_ = 0.5f;
 };

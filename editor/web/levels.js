@@ -4,7 +4,7 @@ import { S, commit, deep, play } from './api.js';
 import { GRID, codeName, drawThumb, el } from './colors.js';
 import { Palette } from './palette.js';
 import { Painter } from './painter.js';
-import { NAME_RE, ask, confirmBox, nav, status } from './ui.js';
+import { NAME_RE, ask, confirmBox, hint, nav, status } from './ui.js';
 
 const $ = (id) => document.getElementById(id);
 const sel = { level: null, screen: 0 };
@@ -43,7 +43,7 @@ export function mount() {
     primary: () => palette.code,
     secondary: () => 0,
     pick: (code) => { palette.pick(code); painter.setTool('pen'); },
-    hover: (x, y, code) => status(x < 0 ? `${sel.level || ''}` : `${sel.level} · Fenster ${sel.screen + 1} · x ${x}, y ${y} · ${code} ${codeName(code)}`),
+    hover: (x, y, code) => hint('lvHint', x < 0 ? '' : `${sel.level} · Fenster ${sel.screen + 1} · x ${x}, y ${y} · ${code} ${codeName(code)}`),
     commit: (cells, what) => commit([{ op: 'set_cells', level: sel.level, screen: sel.screen, cells }],
       `${what}: ${cells.length} Zelle${cells.length === 1 ? '' : 'n'} in ${sel.level}`),
     readonly: () => !level(),
@@ -51,7 +51,7 @@ export function mount() {
   const lines = el('label', { class: 'check', style: 'margin:0 6px' }, el('input', { type: 'checkbox', checked: true, onchange: (e) => { painter.lines = e.target.checked; painter.draw(); } }), 'Linien');
   const ts = el('label', { class: 'check', style: 'margin:0 6px', title: 'Die Farben, die das Spiel im Zeitstopp zeigt' },
     el('input', { type: 'checkbox', onchange: (e) => { painter.timestop = e.target.checked; painter.draw(); } }), 'Zeitstopp');
-  painter.toolbar($('lvTools'), [el('span', { class: 'tabs', id: 'lvTabs' }), el('span', { class: 'grow' }), lines, ts]);
+  painter.toolbar($('lvTools'), [el('span', { class: 'tabs', id: 'lvTabs' }), el('span', { class: 'sep' }), lines, ts]);
 
   $('lvSearch').addEventListener('input', renderList);
   $('lvNew').addEventListener('click', newLevel);

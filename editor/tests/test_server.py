@@ -3,6 +3,8 @@
     python -m unittest discover -s editor/tests -v
 Every test works on a copy of data/ in a temporary folder; the repository's files stay untouched.
 """
+import contextlib
+import io
 import json
 import os
 import shutil
@@ -187,7 +189,10 @@ class History(StoreCase):
 class Http(StoreCase):
     def setUp(self):
         super().setUp()
-        self.srv, self.store, self.game = server.make_server(self.data, os.path.join(self.tmp, "history"), port=0)
+        self.restarts = []
+        self.srv, self.store, self.game = server.make_server(self.data, os.path.join(self.tmp, "history"), port=0,
+                                                             local_dir=os.path.join(self.tmp, "local"),
+                                                             restart=lambda: self.restarts.append(1))
         self.thread = threading.Thread(target=self.srv.serve_forever, daemon=True)
         self.thread.start()
         self.base = f"http://127.0.0.1:{self.srv.server_address[1]}"
@@ -230,6 +235,76 @@ class Http(StoreCase):
         with self.assertRaises(urllib.error.HTTPError) as e:
             urllib.request.urlopen(req, timeout=10)
         self.assertEqual(e.exception.code, 415)
+
+    def test_status_names_the_editor_and_its_process(self):
+        code, st = self.call("/api/status")
+        self.assertEqual(code, 200)
+        self.assertEqual(st["app"], "levelwerk")
+        self.assertEqual(st["pid"], os.getpid())
+        self.assertFalse(st["code_changed"])
+
+    def test_a_second_start_with_singleton_only_opens_the_page(self):
+        # Levelwerk.bat starts with --singleton: a Levelwerk already on the port is reused, nothing new serves.
+        port = self.srv.server_address[1]
+        self.assertEqual(server.running(f"http://127.0.0.1:{port}/")["app"], "levelwerk")
+        done = []
+        t = threading.Thread(target=lambda: done.append(server.main(["--singleton", "--port", str(port), "--no-browser",
+                                                                     "--data", self.data, "--history", os.path.join(self.tmp, "h2")])),
+                             daemon=True)
+        with contextlib.redirect_stdout(io.StringIO()):   # its "already runs" line is not a test result
+            t.start()
+            t.join(10)
+        self.assertEqual(done, [0], "the second start should end at once")
+
+    def test_the_layout_of_an_area_is_kept_per_machine(self):
+        code, got = self.call("/api/ui/layout")
+        self.assertEqual((code, got), (200, {"layouts": {}}))
+        lay = {"version": 1, "root": {"group": "g1", "tabs": ["lv-list"], "active": "lv-list"}, "floats": [], "closed": {}}
+        code, _ = self.call("/api/ui/layout", {"area": "levels", "layout": lay})
+        self.assertEqual(code, 200)
+        code, got = self.call("/api/ui/layout")
+        self.assertEqual(got["layouts"]["levels"], lay)
+        with open(os.path.join(self.tmp, "local", "settings.json"), encoding="utf-8") as f:
+            self.assertEqual(json.load(f)["layouts"]["levels"], lay)
+        for bad in ({"area": "../x", "layout": lay}, {"area": "levels", "layout": [1]},
+                    {"area": "levels", "layout": {"pad": "x" * 70000}}):
+            code, _ = self.call("/api/ui/layout", bad)
+            self.assertEqual(code, 400, str(bad)[:40])
+        code, _ = self.call("/api/ui/layout", {"area": "levels", "layout": None})  # null: back to the start layout
+        self.assertEqual(code, 200)
+        self.assertNotIn("levels", self.call("/api/ui/layout")[1]["layouts"])
+
+    def test_restart_answers_and_then_restarts(self):
+        code, res = self.call("/api/restart", {})
+        self.assertEqual(code, 200)
+        self.assertTrue(res["restarting"])
+        for _ in range(50):
+            if self.restarts:
+                break
+            threading.Event().wait(0.05)
+        self.assertEqual(self.restarts, [1])
+
+    def test_a_restart_runs_the_same_command_in_the_same_folder(self):
+        # Relative paths (--data build/editor-probe/data) mean the folder the server was started in, not editor/.
+        argv = ["server.py", "--data", "build/probe/data", "--singleton", "--port", "8791"]
+        args, cwd = server.respawn_command(argv)
+        self.assertEqual(cwd, os.getcwd())
+        self.assertEqual(args, [sys.executable, os.path.abspath(server.__file__),
+                                "--data", "build/probe/data", "--port", "8791", "--no-browser"])
+        args, _ = server.respawn_command(["server.py", "--no-browser"])
+        self.assertEqual(args.count("--no-browser"), 1)
+
+    def test_a_probe_keeps_its_layouts_apart(self):
+        # A probe instance (a copy of the data) passes --local, so it never writes the machine's own settings.
+        self.assertEqual(server.parse_args(["--local", "build/probe/local"]).local, "build/probe/local")
+        self.assertIsNone(server.parse_args([]).local)
+
+    def test_nothing_on_a_free_port_is_not_a_running_editor(self):
+        import socket
+        with socket.socket() as s:
+            s.bind(("127.0.0.1", 0))
+            free = s.getsockname()[1]
+        self.assertIsNone(server.running(f"http://127.0.0.1:{free}/"))
 
     def test_the_page_and_nothing_outside_it_is_served(self):
         with urllib.request.urlopen(self.base + "/", timeout=10) as r:

@@ -13,6 +13,7 @@
 | Farben und Effekte | `src/sim/Palette.cpp`, Daten in `data/tiles.json` |
 | Menütexte, Log-Einträge | `src/sim/Texts.cpp` |
 | Menü-Fenster, Levelauswahl, Stil (`g_style`) | `src/platform/menu_ui.inl` |
+| Einspiel vor dem Menü: Uhr, Klang, Zeichnen, Ablauf | `src/view/Splash.cpp`, `src/audio/Sting.cpp`, `game_windows.inl` (`DrawSplash`), `menu_ui.inl` (`MenuSplashStart`) |
 | Spielstand: Format, Fortschritt, welche Levels offen sind | `src/sim/Save.cpp`; Pfad und Schreiben in `src/platform/main.cpp` (`DefaultSavePath`, `WriteSave`) |
 | Look: Übergänge, Figuren, Effekte, Rückwand-Deko, feste Look-Zahlen (`Look::`) | `src/view/Look.cpp` (`Animator::Observe`, `Frame`, `MakeBackdrop`) |
 | Spielfenster, Look zeichnen (Tiefe, Rundung, Objekte), Tasten | `src/platform/game_windows.inl` (`DrawLook`, `RenderWin`) |

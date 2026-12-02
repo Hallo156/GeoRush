@@ -6,7 +6,7 @@ import { S, commit, deep } from './api.js';
 import { codeName, drawThumb, el } from './colors.js';
 import { Palette } from './palette.js';
 import { Painter } from './painter.js';
-import { NAME_RE, ask, confirmBox, status } from './ui.js';
+import { NAME_RE, ask, confirmBox, hint, status } from './ui.js';
 
 const $ = (id) => document.getElementById(id);
 const sel = { enemy: null, anim: 0, frame: 0, step: -1 };
@@ -113,7 +113,7 @@ export function mount() {
     primary: () => palette.code,
     secondary: () => -1,
     pick: (code) => { palette.pick(code); painter.setTool('pen'); },
-    hover: (x, y, code) => status(x < 0 ? '' : `${sel.enemy} · Animation ${sel.anim + 1}, Bild ${sel.frame + 1} · x ${x}, y ${y} · ${code} ${codeName(code)}`),
+    hover: (x, y, code) => hint('enHint', x < 0 ? '' : `${sel.enemy} · Animation ${sel.anim + 1}, Bild ${sel.frame + 1} · x ${x}, y ${y} · ${code} ${codeName(code)}`),
     commit: (cells, what) => edit((doc) => {
       const g = doc.animations[sel.anim].frames[sel.frame];
       for (const [x, y, code] of cells) g[y][x] = code;
@@ -121,7 +121,7 @@ export function mount() {
     readonly: () => !enemy() || mirrored() || !!playing,
   });
   painter.toolbar($('enTools'), [el('button', { id: 'enPlayBtn', title: 'Die Animation abspielen (Leertaste)', onclick: togglePlay }, '▶ Abspielen'),
-    el('span', { class: 'grow' }), el('label', { class: 'check', style: 'margin:0 6px' },
+    el('span', { class: 'sep' }), el('label', { class: 'check', style: 'margin:0 6px' },
       el('input', { type: 'checkbox', checked: true, onchange: (e) => { painter.lines = e.target.checked; painter.draw(); } }), 'Linien')]);
   $('enSearch').addEventListener('input', renderList);
   $('enNew').addEventListener('click', newEnemy);
@@ -159,6 +159,9 @@ export function render() {
   if (mirrored()) $('enNote').textContent = `Spiegelbild von ${e.mirror_of}: die Bilder malt man dort. Hier: Eigenschaften und Bewegung.`;
   painter.resize();
 }
+
+// The enemy being edited ("Neu laden" comes back to it).
+export const current = () => sel.enemy;
 
 export function show(target) {
   if (target.enemy && S.content.enemies[target.enemy]) { sel.enemy = target.enemy; sel.anim = 0; sel.frame = 0; sel.step = -1; }

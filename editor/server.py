@@ -29,6 +29,7 @@ import sys
 import threading
 import time
 import urllib.parse
+import urllib.request
 import webbrowser
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -512,12 +513,95 @@ class Game:
 
 # ---------------------------------------------------------------- HTTP
 
+
+def code_mtime():
+    """The newest change to the server's own code: a running server older than this is stale. The page needs no
+    restart, it is served fresh every time (no-store)."""
+    return max(os.path.getmtime(os.path.join(HERE, n)) for n in os.listdir(HERE) if n.endswith(".py"))
+
+
+STARTED_CODE = code_mtime()
+
+
+def status(store):
+    """What /api/status says: which tool this is, its process, whether newer code waits on disk."""
+    return {"app": "levelwerk", "pid": os.getpid(), "data": store.data, "code_changed": code_mtime() > STARTED_CODE + 0.5}
+
+
+def running(url):
+    """The status of a Levelwerk answering at url (".../"), or None: nothing there, or something else."""
+    try:
+        with urllib.request.urlopen(url + "api/status", timeout=1.5) as r:
+            st = json.loads(r.read().decode("utf-8"))
+            return st if isinstance(st, dict) and st.get("app") == "levelwerk" else None
+    except Exception:
+        return None
+
+
+def quit_running(url, wait_s=10.0):
+    """Ask the Levelwerk at url to quit; True once nothing answers there any more."""
+    try:
+        req = urllib.request.Request(url + "api/quit", data=b"{}", method="POST", headers={"Content-Type": "application/json"})
+        urllib.request.urlopen(req, timeout=5).read()
+    except Exception:
+        pass
+    t0 = time.time()
+    while time.time() - t0 < wait_s:
+        if running(url) is None:
+            time.sleep(0.3)  # the socket is let go a moment after the last answer
+            return True
+        time.sleep(0.2)
+    return False
+
 TYPES = {".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8", ".js": "text/javascript; charset=utf-8",
          ".svg": "image/svg+xml", ".png": "image/png", ".ico": "image/x-icon", ".wav": "audio/wav", ".json": "application/json"}
-ROUTES = {"GET": ["/api/state", "/api/check", "/api/music/"], "POST": ["/api/ops", "/api/undo", "/api/redo", "/api/play", "/api/quit"]}
+ROUTES = {"GET": ["/api/state", "/api/check", "/api/status", "/api/ui/layout", "/api/music/"],
+          "POST": ["/api/ops", "/api/undo", "/api/redo", "/api/play", "/api/quit", "/api/restart", "/api/ui/layout"]}
 
 
-def make_handler(store, game, web_dir, on_quit):
+class Settings:
+    """What this machine keeps for the page (editor/local/settings.json, not in Git): the window layout of
+    each area. Written whole through a temporary file, like the content."""
+    MAX = 64 * 1024
+
+    def __init__(self, folder):
+        self.path = os.path.join(folder, "settings.json")
+        self.lock = threading.Lock()
+
+    def read(self):
+        try:
+            with open(self.path, "r", encoding="utf-8") as f:
+                d = json.load(f)
+            return d if isinstance(d, dict) else {}
+        except (OSError, ValueError):
+            return {}
+
+    def layouts(self):
+        lay = self.read().get("layouts")
+        return {"layouts": lay if isinstance(lay, dict) else {}}
+
+    def set_layout(self, area, layout):
+        if not isinstance(area, str) or not re.match(r"^[a-z]{1,20}$", area):
+            raise OpError(f"area {area!r}: a short name in small letters")
+        if layout is not None and (not isinstance(layout, dict) or len(json.dumps(layout)) > self.MAX):
+            raise OpError("layout: an object of at most 64 KB, or null")
+        with self.lock:
+            d = self.read()
+            lay = d.get("layouts") if isinstance(d.get("layouts"), dict) else {}
+            if layout is None:
+                lay.pop(area, None)
+            else:
+                lay[area] = layout
+            d["layouts"] = lay
+            os.makedirs(os.path.dirname(self.path), exist_ok=True)
+            tmp = self.path + ".tmp"
+            with open(tmp, "w", encoding="utf-8", newline="\n") as f:
+                json.dump(d, f, ensure_ascii=False, indent=1)
+            os.replace(tmp, self.path)
+        return {"saved": area}
+
+
+def make_handler(store, game, web_dir, on_quit, settings=None, on_restart=None):
     class Handler(http.server.BaseHTTPRequestHandler):
         protocol_version = "HTTP/1.1"
         server_version = "Levelwerk"
@@ -548,6 +632,10 @@ def make_handler(store, game, web_dir, on_quit):
                     return self._send(200, store.state())
                 if url == "/api/check":
                     return self._send(200, game.check())
+                if url == "/api/status":
+                    return self._send(200, status(store))
+                if url == "/api/ui/layout":
+                    return self._send(200, settings.layouts())
                 if url.startswith("/api/music/"):
                     name = urllib.parse.unquote(url[len("/api/music/"):])
                     if not re.match(r"^[A-Za-z0-9_\-. ]+\.wav$", name, re.I):
@@ -588,6 +676,12 @@ def make_handler(store, game, web_dir, on_quit):
                     self._send(200, {"bye": True})
                     threading.Thread(target=on_quit, daemon=True).start()
                     return None
+                if url == "/api/ui/layout":
+                    return self._send(200, settings.set_layout(body.get("area"), body.get("layout")))
+                if url == "/api/restart":
+                    self._send(200, {"restarting": True})
+                    threading.Thread(target=on_restart, daemon=True).start()
+                    return None
                 return self._send(404, {"error": "not found"})
             except Conflict as e:
                 return self._send(409, {"error": str(e), "hash": store.current_hash()})
@@ -604,26 +698,72 @@ class Server(socketserver.ThreadingMixIn, http.server.HTTPServer):
     allow_reuse_address = False
 
 
-def make_server(data_dir, history_dir, port=8790, exe=None):
+def respawn_command(argv):
+    """The command a restart runs: this script with the same arguments, without --singleton (this server is the
+    one to replace) and without a browser (the page loads itself again), in the folder this process started in,
+    so relative paths such as --data build/editor-probe/data still mean the same folder."""
+    args = [a for a in argv[1:] if a != "--singleton"]
+    if "--no-browser" not in args:
+        args.append("--no-browser")
+    return [sys.executable, os.path.abspath(__file__), *args], os.getcwd()
+
+
+def respawn(srv):
+    """The page's "Neu laden" with newer server code on disk: this server lets go of its port, the same command
+    starts anew, and this process ends."""
+    srv.shutdown()
+    srv.server_close()
+    args, cwd = respawn_command(sys.argv)
+    subprocess.Popen(args, cwd=cwd)
+    os._exit(0)
+
+
+def make_server(data_dir, history_dir, port=8790, exe=None, local_dir=None, restart=None):
     store = Store(data_dir, history_dir)
     game = Game(store, exe)
+    settings = Settings(local_dir or os.path.join(HERE, "local"))
     holder = {}
-    handler = make_handler(store, game, os.path.join(HERE, "web"), lambda: holder["srv"].shutdown())
+    handler = make_handler(store, game, os.path.join(HERE, "web"), lambda: holder["srv"].shutdown(), settings,
+                           restart or (lambda: respawn(holder["srv"])))
     srv = Server(("127.0.0.1", port), handler)
     holder["srv"] = srv
     return srv, store, game
 
 
-def main(argv=None):
+def parse_args(argv):
     ap = argparse.ArgumentParser(description="Levelwerk, the GeoRush content editor")
     ap.add_argument("--port", type=int, default=8790)
     ap.add_argument("--data", default=os.path.join(ROOT, "data"))
     ap.add_argument("--history", default=os.path.join(HERE, "history"))
     ap.add_argument("--exe", default=None)
     ap.add_argument("--no-browser", action="store_true")
-    a = ap.parse_args(argv)
+    ap.add_argument("--singleton", action="store_true",
+                    help="Levelwerk.bat: if Levelwerk already runs on the port, only open its page (one with older code is replaced)")
+    ap.add_argument("--log", default=None, help="write what the server says to this file (a start without a console)")
+    ap.add_argument("--local", default=None,
+                    help="the folder for this machine's settings (window layouts); default editor/local, a probe passes its own")
+    return ap.parse_args(argv)
+
+
+def main(argv=None):
+    a = parse_args(argv)
+    if a.log:
+        os.makedirs(os.path.dirname(os.path.abspath(a.log)), exist_ok=True)
+        sys.stdout = sys.stderr = open(a.log, "a", encoding="utf-8", buffering=1)
+        print(time.strftime("%Y-%m-%d %H:%M:%S"), "start", " ".join(argv if argv is not None else sys.argv[1:]))
+    if a.singleton:
+        url = f"http://127.0.0.1:{a.port}/"
+        st = running(url)
+        if st and not st.get("code_changed"):
+            if not a.no_browser:
+                webbrowser.open(url)
+            print(f"Levelwerk already runs: {url}")
+            return 0
+        if st:
+            print("Levelwerk runs with older code: it quits and starts anew")
+            quit_running(url)
     try:
-        srv, store, game = make_server(a.data, a.history, a.port, a.exe)
+        srv, store, game = make_server(a.data, a.history, a.port, a.exe, local_dir=a.local)
     except OSError as e:
         print(f"Port {a.port} is taken ({e}). Is Levelwerk already running? http://127.0.0.1:{a.port}/")
         return 1

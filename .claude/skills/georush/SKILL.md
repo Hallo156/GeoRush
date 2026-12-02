@@ -44,7 +44,7 @@ Alle Skripte als `powershell -NoProfile -ExecutionPolicy Bypass -File tools\<skr
 | Tests | `run_tests.ps1 [-Filter text]` |
 | Spiel bauen | `build.ps1` → `build\bin\GeoRush.exe` |
 | Bilder | `run_harness.ps1`, dann `check_baseline.ps1` |
-| Editor | `editor.ps1` (Port 8790) |
+| Editor | `editor.ps1` (Port 8790); DEV per Doppelklick `editor\Levelwerk.bat` |
 | Java-Referenz | `java_traces.ps1 -Check` |
 | Gesamtprüfung | `verify.ps1 -Auto` / `-All` |
 | Paket | `package.ps1` |

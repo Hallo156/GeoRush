@@ -22,6 +22,7 @@
 #include "sim/Save.h"
 #include "sim/Texts.h"
 #include "view/Look.h"
+#include "view/Splash.h"
 
 #include <mmsystem.h>
 #include <psapi.h>
@@ -321,7 +322,6 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, LPWSTR, int)
 
     Audio::Init();
     Audio::SetVolume(args.autopilot ? 0.0f : g_menu.volume);  // the autopilot plays every track, barely audible
-    if (!args.autopilot) Audio::Play((fs::path(g_dataDir) / L"music" / Widen(g_content.campaign.menuMusic)).wstring());
 
     RegisterGameClass();
     if (args.autopilot)
@@ -332,6 +332,9 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, LPWSTR, int)
         timeEndPeriod(1);
         return code;
     }
+    // The Einspiel first, unless a level was asked for (Levelwerk's "Play" goes straight to it).
+    if (args.play.empty()) MenuSplashStart();
+    else PlayMenuMusic();
     CreateMenuWindow();
     if (!args.play.empty())
     {

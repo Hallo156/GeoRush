@@ -5,10 +5,14 @@
 
 ## Mit DEV im Editor
 
-`tools\editor.ps1` starten (Port 8790). Levels (1): Liste nach Kampagne, „+ Neu" legt ein Level mit Rahmen,
+DEV startet Levelwerk per Doppelklick auf `editor\Levelwerk.bat` (ohne Konsole; ein zweiter Doppelklick
+öffnet nur die Seite), Claude mit `tools\editor.ps1` (Port 8790). Jeder Bereich hat links eine Schiene, die
+seine Fenster öffnet und schließt; Reiter lassen sich ziehen, andocken und schweben, „Layout zurücksetzen"
+stellt den Anfang her. Levels (1): Liste nach Kampagne, „+ Neu" legt ein Level mit Rahmen,
 Spieler und Ziel an. Malen: B Stift, R Rechteck (Umschalt: Rand), F Füllen, I Pipette, E Radierer; rechts
 malt Leer. Fenster-Karte: „+ Fenster" für Mehrfenster-Levels, Ziehen verschiebt. Kampagne (2): Levels in
-die Folgen ziehen. Der Prüfstatus oben zeigt sofort, ob das Level spielbar ist; „Zeigen" springt zur Zelle.
+die Folgen ziehen. Der Prüfstatus oben zeigt sofort, ob das Level spielbar ist; die Befunde (Schiene, mit
+Zähler) und „Zeigen" springen zur Zelle.
 „▶ Spielen" (Strg+Enter) startet das Level im Spiel. Story (7): was der Würfel sagt, wenn ein Level beginnt,
 etwas aufgehoben wird oder er stirbt; Texte auf Englisch, je Zeile eine Stimmung, höchstens 160 Zeichen.
 Neue Bausteine: Schleudern 26–29 (in Pfeilrichtung bis zur nächsten Wand), Hover-Item 9997, Wechsel-Item 9998

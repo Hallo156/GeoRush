@@ -32,3 +32,20 @@ Bedienung und API stehen in `editor/README.md`. Hier das Warum.
 - **Aussehen:** Farbvariablen wie Rigwerk (dunkel Standard, hell per `data-theme`), Bereichsleiste mit
   Status-Punkt und Einzeiler, Tasten 1–7. Die Kacheln zeigen die Spielfarben plus eine kleine Marke für
   Bewegtes (Regenbogen-Ziel, Schlüssel, Portale, Schalter, Schalttür-Nummer, Gegner-Kürzel, Angriffe).
+- **Fenster wie Rigwerk:** jeder Bereich ist ein Dock (`web/dock.js`, Rigwerks Dock als Modul nachgebaut)
+  mit Schiene links. Die Fenster stehen in `index.html` als `data-pane` und behalten ihre Element-IDs, darum
+  blieben die Bereichsmodule fast unverändert; Leinwände folgen der Größe per `ResizeObserver`. Ein Dock je
+  Bereich, weil jeder Bereich andere Fenster braucht; Befunde und Verlauf gehören allen und wandern beim
+  Bereichswechsel ins sichtbare Dock. Die Hauptansicht ist fest (nie geschlossen, nie schwebend), damit
+  „Zeigen" immer eine Fläche findet.
+- **Layouts sind Rechner-Einstellung, nicht Inhalt:** `editor/local/settings.json` (nicht in Git, `--local`
+  für Probe-Instanzen), auf Form und Größe geprüft; ein Layout, das nicht mehr passt (Fenster umbenannt,
+  Hauptansicht fehlt), fällt auf das Start-Layout in `app.js` zurück.
+- **Keine Statuszeile:** Meldungen kommen als Toast und bleiben im Verlauf; was unter der Maus liegt, steht
+  im Hinweis unten in der Ansicht. Ein einzelner Strich meldet sich nur im Verlauf, sonst stünde bei jedem
+  Klick ein Toast.
+- **Starter und neuer Code:** `Levelwerk.bat` startet ohne Konsole mit `--singleton` — ein Levelwerk auf dem
+  Port (es meldet sich unter `/api/status` als `levelwerk`) wird wiederverwendet, eines mit älterem Code
+  ersetzt. Alles geht mit `Cache-Control: no-store` hinaus; „Neu laden" startet den Server neu, wenn seine
+  `.py`-Dateien neuer sind als beim Start, mit demselben Befehl im selben Ordner (relative Pfade wie
+  `--data build/editor-probe/data` bleiben so gültig).

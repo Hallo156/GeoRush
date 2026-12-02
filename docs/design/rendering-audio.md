@@ -19,6 +19,20 @@
   rechnen nur ihren Rand pro Pixel. Klickflächen aus der letzten Zeichnung (`g_menu.hits`); Textfelder
   zeigen ganze Zeilen und scrollen zeilenweise. Im Geheim-Finale der Titel in „His toung" (`data/font/his-toung.ttf`, privat
   geladen mit `AddFontResourceEx`).
+- **Einspiel** (Umfragen 24 und 25): bei jedem Start vor dem Menü das Zeichen von PorismDIMs Studios wie
+  in ProjektZ, an derselben Stelle, gleich groß und mit demselben Umriss (dessen `DrawSplashMark` /
+  `SplashLockup` / `RenderSplash`, Maße im Koordinatensystem des Logos, `SplashMap`): drei Kästchen liegen
+  aufeinander, während die Karte mit dem steigenden Ton einblendet, springen auf den Glockenschlag
+  (+12 % in 0,1 s) und fächern sich in 0,36 s auf, ein Licht kommt dahinter auf; nach 3,5 s (Ausblenden
+  0,54 s) poppt das ganze Menü auf (`TurnPop` über das ganze Fenster) und die Menümusik beginnt. Eine
+  Taste oder ein Klick überspringt es; `--play` und der Autopilot zeigen es nicht. DEVs Wahl: die
+  Kästchen als Blöcke des Spiels wie die Knöpfe im Menü (runde Ecken, Tiefe nach oben rechts, jeder Block
+  ganz vor dem nächsten gezeichnet, Umfrage 25); vorne der Block als Spielerwürfel (Cyan, das Visier schaut
+  umher, ab der Glocke geradeaus, blinzelt einmal), hinten dunkelgrau, links das Raster von Levelwerk,
+  rechts Hologramm-Streifen; „PorismDIMs“ über „STUDIOS“ in
+  Blöcken des Spiels (5 × 7, Tiefe hinter den Fronten), Porism weiß, DIMs cyan, STUDIOS grau. Die Uhr
+  ist rein (`view/Splash`: `Splash::At(ms)` → Deckkraft, Licht, Auffächern, Sprung), gezeichnet von
+  `DrawSplash` (`game_windows.inl`), gestartet und beendet vom Menü (`MenuSplashStart`/`End`).
 - **Spielfenster** (`game_windows.inl`): ein Hauptfenster (Quadrat, zwei Drittel der Bildschirmhöhe, auf
   ganze Zellen gerundet) oder je Fenster eines Mehrfenster-Levels eines. `MultiPlacement` rechnet die
   Anordnung wie `GameFrame.setPlannedHeight/setLocationS` (kleiner, je mehr Reihen) und rückt den Block
@@ -92,5 +106,11 @@ Der Look ist DEVs Wahl aus den Umfrage-Runden, fest eingebaut (Zahlen in `Look::
 - `src/platform/Audio.cpp`: ein waveOut-Thread mit 4 Puffern à 2048 Frames (`CALLBACK_EVENT`), öffnet das
   Gerät je Stückformat neu, ohne Gerät stumm statt Absturz. `Audio::Play` ersetzt das Stück (das alte
   wird freigegeben), `SkipForward(1.0)` bei jedem Seitwärtsschritt.
+- **Klang des Einspiels** (`src/audio/Sting`): der Klang von ProjektZ (dessen `SFX_LOGO`) Ton für Ton
+  nachgerechnet: ein tiefer Grund, eine gefilterte Quinte steigt bis 1,15 s, ab 1,25 s die Glocke, darüber
+  ein Echo; 2,4 s, so laut wie die Menümusik (RMS gemessen). Das Bild landet auf denselben zwei Zahlen
+  (`Sting::kRiseMs`, `kBellMs`). `Audio::PlayOnce` spielt ihn einmal (`MusicTrack` ohne Schleife), danach
+  Stille bis zur Menümusik. **Vorläufig** (DEV, Umfrage 24): wahrscheinlich ändern, sobald der Spielklang
+  insgesamt überarbeitet wird.
 - Das Menü spielt `campaign.music.menu`; ein Level sein `music` oder ein Stück aus dem Zufallspool; der
   Geheim-Modus schweigt.

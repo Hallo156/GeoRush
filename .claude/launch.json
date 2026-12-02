@@ -23,7 +23,9 @@
         "--data",
         "build/editor-probe/data",
         "--history",
-        "build/editor-probe/history"
+        "build/editor-probe/history",
+        "--local",
+        "build/editor-probe/local"
       ],
       "port": 8791
     },
@@ -39,6 +41,19 @@
         "8780"
       ],
       "port": 8780
+    },
+    {
+      "name": "Rigwerk (Probe)",
+      "runtimeExecutable": "H:/PROJAGA/Tools/RigFactory/Rigwerk/venv/Scripts/python.exe",
+      "runtimeArgs": [
+        "H:/PROJAGA/Tools/RigFactory/Rigwerk/app.py",
+        "--port",
+        "8797",
+        "--headless",
+        "--local",
+        "H:/PROJAGA/GeoRush/build/rigwerk-probe"
+      ],
+      "port": 8797
     }
   ]
 }

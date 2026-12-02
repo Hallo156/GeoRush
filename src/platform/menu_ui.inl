@@ -34,10 +34,14 @@ void Led(Surface& s, int x0, int y0, int cs, uint32_t dark, uint32_t lit, bool o
 void DrawJelly(Surface& s, const Pose& p, int x, int y, int size, uint32_t c, double t);
 void MenuSlab(Surface& s, int x0, int y0, int x1, int y1, uint32_t c, int depth, float radius);
 const std::vector<uint32_t>& MenuLevelPicture(const Level& lv, int px, int fine);
+void DrawSplash(Surface& s, int w, int h, float scale, double el, RECT* mark = nullptr, RECT* lockup = nullptr);
+
+const uint32_t kSplashGround = Surface::Pack(8, 10, 15);  // the Einspiel's ground, ProjektZ's
 
 // ---------------------------------------------------------------- state
 
 enum MenuPanel { PanelPlay, PanelLevels, PanelOptions, PanelAbout, PanelCount };
+constexpr int kFromSplash = PanelCount;  // turnFrom: the menu comes up after the Einspiel
 enum HitId { HitNone, HitNav, HitExit, HitContinue, HitRestart, HitTab, HitLevel, HitControls, HitSlider, HitDeleteSave, HitLink };
 
 struct Hit
@@ -91,6 +95,9 @@ struct MenuState
     RECT figure = {};
     int figureX = 0, figureY = 0, figureSize = 0;
     std::vector<uint32_t> figureUnder;
+    // The Einspiel before the menu (view/Splash): whether it runs, and when it began.
+    bool splash = false;
+    double splashAt = -1e9;
 };
 
 MenuState g_menu;
@@ -591,10 +598,10 @@ void DrawAbout(Ctx& c, Fonts& f)
 
 // The page area (right of the nav) changing from `before` to `s`, `p` 0..1 of the way: the old page's
 // cells shrink away, the new one's pop up, from the top left on.
-void TurnPop(Surface& s, const Surface& before, int w, int h, float p)
+void TurnPop(Surface& s, const Surface& before, int w, int h, float p, bool whole = false)
 {
     const double k = std::min(w / kW, h / kH);
-    const int ox = int((w - kW * k) / 2), x0 = ox + int(214 * k + 0.5), rw = w - x0;
+    const int ox = int((w - kW * k) / 2), x0 = whole ? 0 : ox + int(214 * k + 0.5), rw = w - x0;
     const std::vector<uint32_t> after(s.px, s.px + size_t(w) * size_t(h));
     GdiFlush();
     const int cs = std::max(4, int(24 * k + 0.5));
@@ -629,8 +636,27 @@ void DrawMenu(Surface& s, int w, int h, float dpiScale)
 {
     // A page changing: the page before drawn aside (its text area keeping this page's scroll), then this
     // one, then the two mixed.
+    if (g_menu.splash)
+    {
+        DrawSplash(s, w, h, float(std::min(w / kW, h / kH)), g_menu.clock - g_menu.splashAt);
+        g_menu.hits.clear();
+        return;
+    }
     const double turnP = (g_menu.clock - g_menu.turnAt) / kTurnMs;
-    if (g_menu.turnFrom >= 0 && g_menu.turnFrom != g_menu.panel && turnP >= 0 && turnP < 1)
+    // After the Einspiel the whole window pops in out of its ground, as a page does.
+    if (g_menu.turnFrom == kFromSplash && turnP >= 0 && turnP < 1)
+    {
+        const double at = g_menu.turnAt;
+        g_menu.turnAt = -1e9;
+        DrawMenu(s, w, h, dpiScale);
+        g_menu.turnAt = at;
+        static Surface ground;
+        ground.Ensure(w, h);
+        ground.FillRect(0, 0, w, h, kSplashGround);
+        TurnPop(s, ground, w, h, float(turnP), true);
+        return;
+    }
+    if (g_menu.turnFrom >= 0 && g_menu.turnFrom < PanelCount && g_menu.turnFrom != g_menu.panel && turnP >= 0 && turnP < 1)
     {
         static Surface before;
         const int now = g_menu.panel, scroll = g_menu.scroll;
@@ -736,6 +762,7 @@ bool DrawMenuFigure()
 bool MenuMovesMore()
 {
     const MenuState& m = g_menu;
+    if (m.splash) return true;
     switch (m.hoverId)
     {
     case HitNav: case HitExit: case HitContinue: case HitRestart: case HitTab: case HitControls: case HitDeleteSave: return true;
@@ -866,11 +893,39 @@ void MenuClick(HitId id, int arg)
 
 // The secret mode scrambles the menu's texts while it runs, a few times a second (the original did
 // it on every pass of its loop, every 2 ms, and kept the scrambled texts afterwards).
+// The menu's music (campaign.json), looping.
+void PlayMenuMusic()
+{
+    Audio::Play((fs::path(g_dataDir) / L"music" / Widen(g_content.campaign.menuMusic)).wstring());
+}
+
+// The Einspiel: PorismDIMs Studios' mark with its sting before the menu, at every start but a level
+// started from the command line. It ends by itself after Splash::kMs, or on a key or a click; then the
+// menu pops in and its music begins.
+void MenuSplashStart()
+{
+    g_menu.splash = true;
+    g_menu.splashAt = g_menu.clock;
+    Audio::PlayOnce(Sting::Render());
+    MenuInvalidate();
+}
+
+void MenuSplashEnd()
+{
+    if (!g_menu.splash) return;
+    g_menu.splash = false;
+    g_menu.turnFrom = kFromSplash;
+    g_menu.turnAt = g_menu.clock;
+    PlayMenuMusic();
+    MenuInvalidate();
+}
+
 void MenuTick(double ms)
 {
     // The menu moves (its figure breathes, the stripes flow, a page pops in, the log types and its cursor
     // blinks): drawn again about 25 times a second.
     g_menu.clock += ms;
+    if (g_menu.splash && g_menu.clock - g_menu.splashAt >= Splash::kMs) MenuSplashEnd();
     if (g_menu.clock - g_menu.paintedAt >= 40)
     {
         if (MenuMovesMore()) MenuInvalidate();
@@ -977,6 +1032,11 @@ LRESULT CALLBACK MenuProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
         return 0;
     case WM_LBUTTONDOWN:
     {
+        if (g_menu.splash)
+        {
+            MenuSplashEnd();
+            return 0;
+        }
         const int x = short(LOWORD(lp)), y = short(HIWORD(lp));
         const Hit* h = MenuHit(x, y);
         SetCapture(hwnd);
@@ -1013,7 +1073,8 @@ LRESULT CALLBACK MenuProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
         return 0;
     }
     case WM_KEYDOWN:
-        if (wp >= '1' && wp < '1' + PanelCount) MenuOpen(int(wp - '1'));
+        if (g_menu.splash) MenuSplashEnd();
+        else if (wp >= '1' && wp < '1' + PanelCount) MenuOpen(int(wp - '1'));
         return 0;
     case WM_CLOSE:
         g_quit = true;

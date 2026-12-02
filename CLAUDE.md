@@ -49,7 +49,7 @@ Geschichte. Diese Datei ändert sich nur, wenn sich eine Regel oder ein Befehl �
 |---|---|---|
 | Regeln, Lader, Musik, Texte (`src/sim`, `src/audio`, `tests`) | `run_tests.ps1 -Filter <text>` | `verify.ps1 -Auto` |
 | etwas Gezeichnetes (`src/view`, `src/platform`, `render_frames.cpp`) | `run_tests.ps1 -Filter look`, `build.ps1`, `run_harness.ps1`, Bilder in `build\harness` ANSEHEN | `verify.ps1 -Auto`, jedes gemeldete Bild ansehen |
-| Inhalte (`data/`) | Levelwerk (`editor.ps1`) — prüft beim Speichern | `verify.ps1 -Auto` |
+| Inhalte (`data/`) | Levelwerk (`editor.ps1`; DEV: `editor\Levelwerk.bat` doppelklicken) — prüft beim Speichern | `verify.ps1 -Auto` |
 | Editor (`editor/`) | `python -m unittest discover -s editor/tests -p "*.py"` | `verify.ps1 -Auto`, im Browser durchklicken |
 | Java-Referenz (`legacy/`, `tools/legacy-trace`) | `java_traces.ps1 -Check` | `verify.ps1 -Legacy` |
 | ein Release | | `verify.ps1 -All` (baut auch `package.ps1`) |

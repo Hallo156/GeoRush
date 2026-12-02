@@ -6,12 +6,21 @@ Oberfläche. Die Regeln prüft das Spiel selbst (`GeoRush.exe --check-data`), ni
 
 ## Starten
 
+Doppelklick auf `editor\Levelwerk.bat`: startet den Server ohne Konsolenfenster und öffnet
+`http://127.0.0.1:8790/`. Läuft Levelwerk schon, öffnet ein zweiter Doppelklick nur die Seite; läuft es mit
+älterem Code, wird es ersetzt. Was der Server sagt, steht in `editor\logs\run.log`. Beenden: „Beenden" in
+der Seite. Ohne Python 3 (`pyw` oder `pythonw`) zeigt die `.bat` einen Hinweis.
+
+Im Terminal (für Agenten und Probe-Instanzen):
+
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File tools\editor.ps1
 ```
 
-Öffnet `http://127.0.0.1:8790/`. Optionen: `-Port 8791`, `-NoBrowser`. Direkt:
-`python editor/server.py [--port N] [--data DIR] [--history DIR] [--exe PATH] [--no-browser]`.
+Optionen: `-Port 8791`, `-NoBrowser`. Direkt:
+`python editor/server.py [--port N] [--data DIR] [--history DIR] [--local DIR] [--exe PATH] [--no-browser]
+[--singleton] [--log DATEI]`. `--local` ist der Ordner für die Einstellungen dieses Rechners (Fenster-Layouts;
+Standard `editor/local/`, nicht in Git); eine Probe-Instanz gibt ihren eigenen an.
 Für Prüfung und „Spielen" braucht es ein gebautes Spiel (`tools\build.ps1`); ohne geht alles andere.
 
 ## Bedienung
@@ -32,9 +41,25 @@ Malen: **B** Stift · **R** Rechteck (mit Umschalt nur der Rand) · **F** Fülle
 spielt das gewählte Level, **Leertaste** spielt im Gegner-Editor die Animation ab, **←/→** blättert
 die Bilder.
 
-Kopfleiste: der Prüfstatus (Klick öffnet die Befunde; „Zeigen" springt zur Zelle), „Spielen"
-(nur dieses Level oder in seinem Modus), Hell/Dunkel, Beenden. Die Bereichsleiste zeigt je Bereich
-einen Status-Punkt (grün: nichts gefunden, gelb: Warnungen, rot: Fehler) und eine Zeile Überblick.
+**Fenster** (wie in Rigwerk): Jeder Bereich hat links eine Schiene mit seinen Fenstern, darunter
+**Befunde** (Zähler: rot mit Fehlern, gelb mit Warnungen) und **Verlauf** (die benannten Schritte, die
+Rückgängig zurücknimmt, und die Meldungen der Sitzung). Ein Klick öffnet ein Fenster oder schließt es, wenn
+es vorn ist. Reiter lassen sich ziehen: auf das Kreuz über einer Fläche (Mitte: als Reiter dazu, Seiten:
+daneben), an die Ränder des Bereichs, oder anderswo loslassen – dann schwebt das Fenster (an Rändern und
+Ecken größer ziehen, an der leeren Reiterleiste verschieben). Die Trenner zwischen den Flächen lassen sich
+ziehen. Die Hauptansicht (Malfläche, Folgen, Skizze, Tabelle, Stücke, Vorschau) bleibt immer angedockt.
+Levelwerk merkt sich das Layout je Bereich auf diesem Rechner; „Layout zurücksetzen" (Kopfleiste) stellt
+das des offenen Bereichs zurück.
+
+Auf den Malflächen schweben die Werkzeuge als Pille oben links; unten steht, was unter der Maus liegt
+(Zelle, Kachel), sonst die Tasten. Meldungen kommen als Toast unten und bleiben im Verlauf.
+
+Kopfleiste: Rückgängig/Wiederholen (der Tooltip nennt den Schritt), der Prüfstatus (Klick öffnet die
+Befunde; „Zeigen" springt zur Stelle, „alle Bereiche" zeigt auch die der anderen), „Spielen" (nur dieses
+Level oder in seinem Modus), Layout zurücksetzen, Hell/Dunkel, **Neu laden** (die Seite kommt im selben
+Bereich mit derselben Auswahl wieder; liegt neuerer Server-Code auf der Platte, startet der Server dabei
+neu), Beenden. Die Bereichsleiste zeigt je Bereich einen Status-Punkt (grün: nichts gefunden, gelb:
+Warnungen, rot: Fehler) und eine Zeile Überblick.
 
 ## Wie geschrieben wird
 
@@ -63,6 +88,10 @@ einen Status-Punkt (grün: nichts gefunden, gelb: Warnungen, rot: Fehler) und ei
 | `POST /api/play` | `{level, mode: "test" \| "normal" \| "challenge" \| "secret"}` startet das Spiel |
 | `GET /api/music/<datei>.wav` | das Stück zum Anhören |
 | `POST /api/quit` | beendet den Server |
+| `GET /api/status` | `{app: "levelwerk", pid, data, code_changed}` – wer auf dem Port läuft und ob neuerer Code wartet |
+| `GET /api/ui/layout` | `{layouts: {<bereich>: layout}}` – die Fenster-Layouts dieses Rechners |
+| `POST /api/ui/layout` | `{area, layout}` merkt ein Layout (höchstens 64 KB), `layout: null` vergisst es |
+| `POST /api/restart` | startet den Server mit demselben Befehl im selben Ordner neu |
 
 Ops:
 
@@ -85,5 +114,7 @@ python -m unittest discover -s editor/tests -p "*.py"
 ```
 
 `test_server.py` (Ops ganz oder gar nicht, Konflikt, Rückgängig/Wiederholen byte-genau, Historie über
-Neustarts, kanonische Form aller Dateien, HTTP) und `web_check.py` (jede ID und jede Route der Seite
-existiert, jeder Bereich hat seinen Abschnitt). Alle Tests arbeiten auf einer Kopie von `data/`.
+Neustarts, kanonische Form aller Dateien, HTTP, Status, Singleton, Layouts, Neustart) und `web_check.py`
+(jede ID und jede Route der Seite existiert; jeder Bereich hat sein Dock, seine Fenster mit genau einer
+festen Hauptansicht und ein Start-Layout, das genau seine Fenster setzt; jedes Fenster hat Titel und Icon,
+jedes Icon steht im Sprite). Alle Tests arbeiten auf einer Kopie von `data/`.

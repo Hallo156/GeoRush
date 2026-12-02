@@ -43,8 +43,33 @@ def problems():
         for url in re.findall(r"['`](/api/[A-Za-z0-9_/-]*)", text):
             if url not in routes and not any(r.endswith("/") and url.startswith(r) for r in routes):
                 out.append(f"{name}: calls {url}, which server.py does not route")
-    # Areas: each module imported by app.js has id/title/owns/summary/mount/render and a section.
+    # The windows (panes): each has a unique name, a title, an icon of the sprite and an area ('all' = every area).
+    symbols = set(re.findall(r'<symbol id="([^"]+)"', html))
+    panes = []
+    for attrs in re.findall(r"<section\b([^>]*\bdata-pane=[^>]*)>", html):
+        a = dict(re.findall(r'\b(data-[a-z]+)="([^"]*)"', attrs))
+        panes.append(a)
+        name = a.get("data-pane", "")
+        for need in ("data-title", "data-icon", "data-area"):
+            if not a.get(need):
+                out.append(f"index.html: pane {name!r} has no {need}")
+        if a.get("data-icon") and a["data-icon"] not in symbols:
+            out.append(f"index.html: pane {name!r} shows icon {a['data-icon']!r}, which the sprite does not have")
+        if a.get("data-home", "left") not in ("left", "right", "bottom"):
+            out.append(f"index.html: pane {name!r} has home {a['data-home']!r} (left, right or bottom)")
+    names = [p.get("data-pane") for p in panes]
+    for n in sorted({x for x in names if names.count(x) > 1}):
+        out.append(f"index.html has pane {n!r} more than once")
+    # Every icon the page or a script names is in the sprite.
+    used_icons = set(re.findall(r'href="#(i-[a-z0-9-]+)"', html))
+    for text in scripts.values():
+        used_icons |= set(re.findall(r"icon\('(i-[a-z0-9-]+)'", text))
+    for i in sorted(used_icons - symbols):
+        out.append(f"icon {i!r} is used, the sprite in index.html does not have it")
+    # Areas: each module imported by app.js has id/title/owns/summary/mount/render, a dock and its panes, one of
+    # them the fixed main view; the start layout in app.js places exactly the area's own panes.
     app = scripts.get("app.js", "")
+    area_ids = []
     for mod in re.findall(r"import \* as \w+ from '\./([a-z]+)\.js'", app):
         text = scripts.get(f"{mod}.js")
         if text is None:
@@ -54,11 +79,28 @@ def problems():
         if not m:
             out.append(f"{mod}.js has no `export const id`")
             continue
-        if f"area-{m.group(1)}" not in ids:
-            out.append(f"{mod}.js is area {m.group(1)!r}, index.html has no section#area-{m.group(1)}")
+        aid = m.group(1)
+        area_ids.append(aid)
+        if f"dock-{aid}" not in ids:
+            out.append(f"{mod}.js is area {aid!r}, index.html has no dock #dock-{aid}")
+        own = [p for p in panes if p.get("data-area") == aid]
+        fixed = [p.get("data-pane") for p in own if p.get("data-fixed") == "1"]
+        if len(fixed) != 1:
+            out.append(f"area {aid!r} has {len(fixed)} fixed panes (its main view), not one")
+        start = re.search(rf"\b{aid}: \(g\) => (.+)", app)
+        if not start:
+            out.append(f"app.js has no start layout for area {aid!r}")
+        else:
+            placed = re.findall(r"'([a-z]+-[a-z]+)'", start.group(1))
+            want = sorted(p.get("data-pane") for p in own)
+            if sorted(placed) != want:
+                out.append(f"app.js: the start layout of {aid!r} places {sorted(placed)}, the area has {want}")
         for fn in ("title", "owns", "summary", "mount", "render"):
             if not re.search(rf"export (const|function|async function) {fn}\b", text):
                 out.append(f"{mod}.js does not export {fn}")
+    for p in panes:
+        if p.get("data-area") and p["data-area"] != "all" and p["data-area"] not in area_ids:
+            out.append(f"index.html: pane {p.get('data-pane')!r} belongs to {p['data-area']!r}, which is no area")
     # Files the page and the modules load.
     for ref in re.findall(r'(?:src|href)="/web/([^"]+)"', html):
         if not os.path.isfile(os.path.join(WEB, ref)):

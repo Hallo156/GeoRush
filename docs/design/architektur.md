@@ -6,7 +6,7 @@
 |---|---|---|---|
 | Regeln | `src/sim` | rechnen, Inhalte laden und prüfen | Windows, Uhr, Threads, Dateien schreiben |
 | Look | `src/view` | das Spiel lesen, Übergänge und Figuren daraus machen | Windows, Uhr, in die Regeln schreiben |
-| Musik ohne Gerät | `src/audio` | WAV lesen, mischen, vorspulen | Windows |
+| Musik ohne Gerät | `src/audio` | WAV lesen, mischen, vorspulen, den Klang des Einspiels rechnen | Windows |
 | Plattform | `src/platform` | Fenster, GDI, waveOut, Tastatur, Datei-Suche | Spielregeln |
 
 `Game` ist die einzige Tür zwischen Plattform und Regeln: `Init(content, seed)`, `Start(mode)` /
@@ -58,3 +58,5 @@ Meldung nennt Datei und Fehler, statt still Ersatzwerte zu nehmen.
 - `Palette`: Farbeffekte (Regenbogen, Blinken, Pulsieren, Verblassen) mit eigenem Takt.
 - `Animator`, `FrameLook` (view/Look.h): der Look; `Look::` hält die festen Zahlen aus DEVs Wahl (Tiefe,
   Rundung, Figurentiefe, Stauchen), die Animator und Zeichnen teilen.
+- `Splash::At` (view/Splash.h): die Uhr des Einspiels vor dem Menü; sie landet auf den zwei Schlägen des
+  Klangs (`Sting::kRiseMs`, `kBellMs` in audio/Sting.h), damit Bild und Ton nicht auseinanderlaufen.

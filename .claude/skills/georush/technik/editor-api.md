@@ -31,12 +31,19 @@ print(call("/api/check")["findings"])
 ## Ausprobieren ohne DEVs Daten zu ändern
 
 Kopie anlegen und den zweiten Eintrag aus `.claude/launch.json` nutzen („Levelwerk (Probe)", Port 8791):
-`build\editor-probe\data` und eigene Historie. Kopie vorher frisch aus `data/` ziehen.
+`build\editor-probe\data`, eigene Historie und eigene Layouts (`--local build/editor-probe/local`, damit
+DEVs Fenster-Layouts unberührt bleiben). Kopie vorher frisch aus `data/` ziehen. Ein „Neu laden" mit neuerem
+Server-Code startet den Server außerhalb von `preview_start` neu: danach mit `POST /api/quit` beenden.
 
 ## Editor erweitern
 
 - Server (`editor/server.py`): neue Op in `Store._apply_one`, Formprüfung in `_check_shape`, Route in
   `ROUTES` + Handler. Test in `editor/tests/test_server.py` (läuft auf einer Kopie von `data/`).
 - Seite (`editor/web/`): ein Bereich ist ein Modul mit `id, title, owns, summary, mount, render` (optional
-  `show`, `key`) und einem `section#area-<id>` in `index.html`; Änderungen nur über `commit(ops, reason)`.
-- `web_check.py` prüft IDs, Routen und Bereiche; danach im Browser durchklicken (R16), hell und dunkel.
+  `show`, `key`), einem Dock `#dock-<id>` und seinen Fenstern in `index.html`
+  (`<section data-pane data-area data-title data-icon [data-home] [data-rail]>`, genau eins mit
+  `data-fixed="1"` als Hauptansicht) und einem Start-Layout in `app.js` (`LAYOUTS`). Ein neues Fenster
+  braucht ein Icon im Sprite oben in `index.html`. Änderungen nur über `commit(ops, reason)`; Meldungen über
+  `status()`/`toast()` (Toast + Verlauf), was unter der Maus liegt über `hint(<id der .vhint>, text)`.
+- `web_check.py` prüft IDs, Routen, Bereiche, Fenster, Start-Layouts und Icons; danach im Browser
+  durchklicken (R16), hell und dunkel, und einen Reiter ziehen.

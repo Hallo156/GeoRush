@@ -102,6 +102,18 @@ bool OpenDevice(int channels, int rate)
     g_thread = CreateThread(nullptr, 0, MixThread, nullptr, 0, nullptr);
     return true;
 }
+// The device takes the track's own format; a track in another format reopens it.
+void Start(WavData&& wav, bool loop)
+{
+    if (g_dev && (wav.channels != g_devChannels || wav.rate != g_devRate)) CloseDevice();
+    const int channels = wav.channels, rate = wav.rate;
+    {
+        Lock l;
+        g_track.Set(std::move(wav), loop);
+        g_track.SetVolume(g_volume);
+    }
+    if (!g_dev && g_event) OpenDevice(channels, rate);
+}
 }  // namespace
 
 namespace Audio
@@ -133,16 +145,13 @@ bool Play(const std::wstring& path)
     if (!ParseWav(bytes, wav, err)) return false;
     bytes.clear();
     bytes.shrink_to_fit();
-    // The device takes the track's own format; a track in another format reopens it.
-    if (g_dev && (wav.channels != g_devChannels || wav.rate != g_devRate)) CloseDevice();
-    const int channels = wav.channels, rate = wav.rate;
-    {
-        Lock l;
-        g_track.Set(std::move(wav));
-        g_track.SetVolume(g_volume);
-    }
-    if (!g_dev && g_event) OpenDevice(channels, rate);
+    Start(std::move(wav), true);
     return true;
+}
+
+void PlayOnce(WavData&& sound)
+{
+    if (sound.Frames()) Start(std::move(sound), false);
 }
 
 void Stop()

@@ -2150,14 +2150,15 @@ void SplashGrid(Surface& s, const SplashPanel& p)
 }
 
 // Behind on the right: hologram stripes flowing through it as under the mouse in the menu, brighter
-// towards the stack it came out of.
+// towards the stack it came out of. They run up and to the right as the depth of the blocks does (DEV
+// after round 25; the menu's run the other way).
 void SplashStripes(Surface& s, const SplashPanel& p, double el)
 {
     const float period = std::max(6.0f, p.Size() * 0.13f), shift = float(std::fmod(el, 700.0) / 700.0) * period;
     SplashFill(
         s, p.x0, p.y0, p.x1, p.y1,
         [&](float x, float y) {
-            const float u = std::fmod(x - y - shift + 10000 * period, period);
+            const float u = std::fmod(x + y - shift + 10000 * period, period);
             return (u < period * 0.5f ? 1.0f : 0.0f) * (0.16f + 0.24f * (1 - (x - p.x0) / std::max(1.0f, p.Size())));
         },
         [&](float, float) { return kSplashCyan; });

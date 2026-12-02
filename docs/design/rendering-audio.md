@@ -29,7 +29,8 @@
   Kästchen als Blöcke des Spiels wie die Knöpfe im Menü (runde Ecken, Tiefe nach oben rechts, jeder Block
   ganz vor dem nächsten gezeichnet, Umfrage 25); vorne der Block als Spielerwürfel (Cyan, das Visier schaut
   umher, ab der Glocke geradeaus, blinzelt einmal), hinten dunkelgrau, links das Raster von Levelwerk,
-  rechts Hologramm-Streifen; „PorismDIMs“ über „STUDIOS“ in
+  rechts Hologramm-Streifen, die wie die Tiefe nach oben rechts laufen („/“, anders als im Menü);
+  „PorismDIMs“ über „STUDIOS“ in
   Blöcken des Spiels (5 × 7, Tiefe hinter den Fronten), Porism weiß, DIMs cyan, STUDIOS grau. Die Uhr
   ist rein (`view/Splash`: `Splash::At(ms)` → Deckkraft, Licht, Auffächern, Sprung), gezeichnet von
   `DrawSplash` (`game_windows.inl`), gestartet und beendet vom Menü (`MenuSplashStart`/`End`).

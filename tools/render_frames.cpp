@@ -273,6 +273,23 @@ void SplashChecks()
         const uint32_t q = s.px[size_t(fy) * size_t(s.w) + size_t(fx)];
         if ((q & 0xFF) < 220 || ((q >> 16) & 0xFF) > 140) Problem("splash: the panels are not blocks with their faces up and to the right");
     }
+    // The stripes of the panel behind on the right run up and to the right, as the depth does (DEV after
+    // round 25): along "/" the pixels stay, along "\" they change. Its part right of the front block
+    // (canvas 258..478 x 34..254, fanned out: mark x 101..206, y 0..106 at this size).
+    {
+        const float k = 132.0f * 1.5f / 199.0f;
+        int slash = 0, backslash = 0;
+        for (int y = mark.top + int(16 * k); y < mark.top + int(90 * k); ++y)
+            for (int x = mark.left + int(169 * k); x < mark.left + int(197 * k); ++x)
+            {
+                const int c = Light(s.px[size_t(y) * size_t(s.w) + size_t(x)]);
+                slash += std::abs(c - Light(s.px[size_t(y - 1) * size_t(s.w) + size_t(x + 1)])) > 30;
+                backslash += std::abs(c - Light(s.px[size_t(y + 1) * size_t(s.w) + size_t(x + 1)])) > 30;
+            }
+        if (backslash < 40 || slash * 4 > backslash)
+            Problem("splash: the stripes behind on the right do not run up to the right (/): %d changes along /, %d along \\",
+                    slash, backslash);
+    }
 
     ResetMenu();
     DemoSave();

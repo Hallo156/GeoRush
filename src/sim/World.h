@@ -40,6 +40,16 @@ struct Marker  // a portal or a switch/switch door: a code at a fixed cell, redr
     int x = 0, y = 0, z = 0, number = 0;
 };
 
+// A launcher flight, kept for the look (the rules never read it): the flyer's place in the player list
+// and the cells it went through in order, from the launcher on (x, y, z; number unused); a portal on the
+// way shows as the portal's cell, then the cell the partner let it out to.
+struct Flight
+{
+    int player = 0;
+    int serial = 0;  // grows with every flight: the look knows which it has seen
+    std::vector<Marker> cells;
+};
+
 struct Projectile
 {
     MoveKind type = MoveKind::Right;
@@ -62,6 +72,7 @@ struct WorldSignals
     bool secretEntered = false;  // a secret gate took the player into the secret mode
     bool secretExit = false;     // a secret gate in the secret mode leaves the level
     bool gameOver = false;       // death in the secret mode ends the run
+    std::vector<int> picked;     // items picked up in this step (IsStoryItem): the story's cue
 };
 
 class World
@@ -76,6 +87,9 @@ public:
     bool timeStopAble = false;
     int timeStop = -1000;    // > 0: time stands still and counts down; -1000: ready; between: cooling down
     bool hover = false;
+    // Abilities an item hands out (DEV): false until the hover item (9997) / the switch item (9998) is
+    // collected. The game sets them for each run; a world on its own has both.
+    bool hoverAble = true, switchAble = true;
     bool lock[5] = {true, true, true, true, true};       // switch doors closed
     bool lockHandled[5] = {true, true, true, true, true};
     bool secretKey = false;
@@ -89,6 +103,9 @@ public:
     void Load(const Content& content, const Level& level);
     void ResetLocks();
     void ResetLevel();  // back to the level's start (after a death)
+    // A new level: nothing the last one left pending (a step to take back after a death while time
+    // stood still, a death, a skipped clean-up, a goal switching players).
+    void ForgetPending();
 
     // One input or gravity tick, as OtherFunctions.Movement did in recommended controls.
     WorldSignals Apply(Input in, int arg = 0);
@@ -101,12 +118,20 @@ public:
     std::vector<Walker> walkers;
     std::vector<MultiEnemy> multis;
     std::vector<Marker> portals, buttons;
+    std::vector<Marker> leds;  // LED fields: number is the dark (21..25) or the shining (90..94) code
+    std::vector<Marker> launchers;  // launchers (26..29): drawn anew every tick, like the LED fields
+    std::vector<Flight> flights;    // the last few launcher flights (for the look), the newest last
+    int flightSerial = 0;
     std::vector<Projectile> projectiles;
     std::vector<AttackBlock> attackBlocks;
 
     int& Cell(int z, int y, int x) { return maps[multi ? size_t(z) : 0][size_t(y)][size_t(x)]; }
     bool NoWall(int c) const;
     bool ActiveLocation(int& z, int& y, int& x) const;
+
+    // Where a multi-cell enemy's sprite starts (top left) and which picture it shows (the look reads these).
+    void SpriteStart(const MultiEnemy& m, int w, int h, int& sx, int& sy) const;
+    const Grid& Frame(const MultiEnemy& m) const;
 
     // FNV-1a 64 over every screen and the carried scalars; equals TraceMain.hash in the Java harness.
     uint64_t StateHash(bool animationFlag) const;
@@ -128,6 +153,7 @@ private:
     void OpenDoors(int key);
 
     void MovePlayer(PlayerUnit& p, MoveKind move);
+    void Launch(PlayerUnit& p, int launcher);
     void PlayerCollision(PlayerUnit& p, int check);
     void MoveActivePlayers(MoveKind move);
     void MoveAllPlayersDown();
@@ -144,8 +170,6 @@ private:
 
     void MoveMultis(bool immuneOnly);
     void DoSprite(MultiEnemy& m);
-    void SpriteStart(const MultiEnemy& m, int w, int h, int& sx, int& sy) const;
-    const Grid& Frame(const MultiEnemy& m) const;
     void GenerateSprite(MultiEnemy& m);
     void RemoveSprite(MultiEnemy& m);
     void MoveSprite(MultiEnemy& m, MoveKind move);
@@ -171,4 +195,6 @@ private:
     void GenerateButtons();
     void CheckButtons();
     void GenerateTeleports();
+    void GenerateLaunchers();
+    void GenerateLeds();
 };

@@ -1,0 +1,137 @@
+{
+  "entries": [
+    {
+      "id": "welcome",
+      "level": "Start",
+      "lines": [
+        {
+          "mood": "normal",
+          "text": "Hey! Cube here. Square, bouncy and ready to roll."
+        },
+        {
+          "mood": "elan",
+          "text": "Fresh level, fresh walls. Nothing in here I can't jump or outsmart. Let's go!"
+        }
+      ],
+      "when": "level"
+    },
+    {
+      "id": "key-1",
+      "lines": [
+        {
+          "mood": "plot",
+          "text": "A key. Somewhere a door is about to have a very bad day."
+        }
+      ],
+      "object": 5,
+      "when": "pickup"
+    },
+    {
+      "id": "key-2",
+      "lines": [
+        {
+          "mood": "elan",
+          "text": "Another key! Doors, line up. I'm coming through."
+        }
+      ],
+      "object": 6,
+      "when": "pickup"
+    },
+    {
+      "id": "key-3",
+      "lines": [
+        {
+          "mood": "plot",
+          "text": "Key number three. I'm starting a collection."
+        }
+      ],
+      "object": 7,
+      "when": "pickup"
+    },
+    {
+      "id": "key-4",
+      "lines": [
+        {
+          "mood": "ask",
+          "text": "A fourth key? How many doors does this place have?"
+        }
+      ],
+      "object": 8,
+      "when": "pickup"
+    },
+    {
+      "id": "key-5",
+      "lines": [
+        {
+          "mood": "elan",
+          "text": "Five keys. No lock is safe from me now."
+        }
+      ],
+      "object": 9,
+      "when": "pickup"
+    },
+    {
+      "id": "time-stop",
+      "lines": [
+        {
+          "mood": "elan",
+          "text": "Time stop! Press F and the whole world holds its breath. Except me."
+        }
+      ],
+      "object": 9999,
+      "when": "pickup"
+    },
+    {
+      "id": "hover",
+      "lines": [
+        {
+          "mood": "elan",
+          "text": "Light under my feet... I can hover now! Shift, and up I stay."
+        }
+      ],
+      "object": 9997,
+      "when": "pickup"
+    },
+    {
+      "id": "switch",
+      "lines": [
+        {
+          "mood": "ask",
+          "text": "More cubes like me? Now I can hop between them."
+        },
+        {
+          "mood": "normal",
+          "text": "Press C or X, or a number from 1 to 9."
+        }
+      ],
+      "object": 9998,
+      "when": "pickup"
+    },
+    {
+      "id": "secret-key",
+      "lines": [
+        {
+          "mood": "plot",
+          "text": "A secret key. I know exactly which gate will love this."
+        }
+      ],
+      "object": 662,
+      "when": "pickup"
+    },
+    {
+      "id": "first-death",
+      "lines": [
+        {
+          "mood": "ask",
+          "text": "Wait... did I just pop?"
+        },
+        {
+          "mood": "elan",
+          "text": "Doesn't matter. Again! Faster!"
+        }
+      ],
+      "when": "death"
+    }
+  ],
+  "format": "georush-story/1"
+}

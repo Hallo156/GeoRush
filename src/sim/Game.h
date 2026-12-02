@@ -8,6 +8,7 @@
 #include "Palette.h"
 #include "World.h"
 
+#include <set>
 #include <string>
 #include <vector>
 
@@ -19,6 +20,7 @@ enum class GameKey { Left, Right, Jump, JumpW, Hover, TimeStop, NextForward, Nex
 struct LevelCleared
 {
     GameMode mode = GameMode::Normal;
+    std::string level;          // the cleared level's name (the save keeps records by name)
     int item = 0;               // the cleared level's number in its mode
     int deathsDuring = 0;
     double movesDuring = 0;
@@ -31,10 +33,24 @@ struct LevelCleared
 
 struct GameEvent
 {
-    enum Kind { Cleared, MusicPlay, MusicStop, MusicSkip, GameOver };
+    enum Kind { Cleared, MusicPlay, MusicStop, MusicSkip, GameOver, Story };
     Kind kind = Cleared;
     LevelCleared cleared;
-    std::string file;  // MusicPlay
+    std::string file;   // MusicPlay
+    std::string story;  // Story: the entry that speaks for the first time (the save keeps it; never in a test run)
+};
+
+// What the story shows now: the line, how much of it has typed itself, the cube's mood, the window.
+struct StoryNow
+{
+    bool on = false;
+    std::string id;
+    Mood mood = Mood::Normal;
+    std::string text;
+    int typed = 0;     // characters (not bytes) that show
+    bool done = false; // the line is typed: a key goes on
+    double ms = 0;     // since the line began
+    int window = 0;    // the window of the player in control
 };
 
 // What the game windows show. Main: one window. Multi: one window per screen, placed by unit offsets.
@@ -62,6 +78,10 @@ public:
     static constexpr double kColorTickMs = 50;     // colour ticks while no game tick runs (wipes, death)
 
     bool legacy = false;  // legacy controls: space and wheel only
+    // The story may speak (the game turns it on; tests, the picture harness and the autopilot leave it off).
+    bool storyOn = false;
+    static constexpr double kStoryCharMs = 28;    // one character types itself
+    static constexpr double kStoryGuardMs = 250;  // keys in a line's first moments do nothing: a key held from play skips nothing
 
     void Init(const Content& content, uint64_t seed);
     void Start(GameMode mode);
@@ -77,8 +97,15 @@ public:
     void Key(GameKey key, int digit = 0);
     void Update(double ms);
 
+    // The story entries this save has heard (they speak no more, except in a test run).
+    void SetStorySeen(const std::set<std::string>& seen) { storySeen_ = seen; }
+    StoryNow CurrentStory() const;
+
     GameView View() const;
     Rgb Color(int code) const;
+    // A tile's own colour without its blinking: a key's or a portal's base, the colour of the door a
+    // switch opens; Color() for every other tile (the look draws those three as objects of their own).
+    Rgb BaseColor(int code) const;
     std::vector<GameEvent> TakeEvents();
 
     // Read-outs for the menu and for tests.
@@ -98,7 +125,7 @@ public:
     static Grid SmallNumber(const Screens& s, int n);
 
 private:
-    enum class Phase { Idle, Wipe, NumberWait, NumberShow, Reveal, Playing, Dying, Win, Over };
+    enum class Phase { Idle, Wipe, NumberWait, NumberShow, Reveal, Playing, Story, Dying, Win, Over };
     enum class WipeKind { Rows, Random, Spiral };
 
     const Content* content_ = nullptr;
@@ -114,6 +141,12 @@ private:
     bool finish_ = false;
     std::vector<GameEvent> events_;
     std::vector<std::string> testList_;
+
+    // The story: what the save has heard, what this run has shown, what waits to speak, where it is.
+    std::set<std::string> storySeen_, storyRun_;
+    std::vector<const StoryEntry*> storyQueue_;
+    size_t storyLine_ = 0;
+    double storyMs_ = 0;
 
     // Play timers.
     double gravityAcc_ = 0, legacyAcc_ = 0, phaseAcc_ = 0, colorAcc_ = 0;
@@ -145,4 +178,6 @@ private:
     void ApplyInput(Input in, int arg = 0);
     void Move(Input in);
     void Push(GameEvent::Kind k, const std::string& file = "");
+    void QueueStory(StoryWhen when, int object = 0);
+    void StoryKey();
 };

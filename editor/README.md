@@ -20,10 +20,11 @@ Für Prüfung und „Spielen" braucht es ein gebautes Spiel (`tools\build.ps1`);
 |---|---|
 | Levels (1) | Liste nach Kampagnen-Reihenfolge, Malfläche, Palette, Fenster-Karte, Name/Musik/Kampagne |
 | Kampagne (2) | Normal · Challenge · Geheim · Nicht verwendet; ziehen ordnet, ✕ nimmt heraus, Doppelklick öffnet |
-| Gegner (3) | Sprite-Malfläche je Bild, Zeitleiste der Animationen, Eigenschaften, Bewegungsfolge |
+| Gegner (3) | Sprite-Malfläche je Bild, Zeitleiste der Animationen, Eigenschaften, Bewegungsfolge; Moveset: alle Schritte, die das Spiel einem Gegner erlaubt, und die Abläufe aller Figuren zum Einsetzen (Klick: nach dem gewählten Schritt, Ziehen: an jede Stelle) oder als neue Animation |
 | Angriffe (4) | Muster der Angriffsfelder (2001 …): Lebensdauer, Schüsse, Skizze, wer sie benutzt |
 | Tiles & Farben (5) | Name, Gruppe, Farbe und Zeitstopp-Farbe je Code, Sonderfarben, Vorschau |
 | Musik (6) | Stücke anhören, Menü-Stück, Zufallspool, feste Stücke je Level |
+| Story (7) | Was der Würfel in der Sprechblase sagt: Einträge (Level betreten, etwas aufheben, sterben), Zeilen mit Stimmung, Vorschau, „Im Spiel testen" |
 
 Malen: **B** Stift · **R** Rechteck (mit Umschalt nur der Rand) · **F** Füllen · **I** Pipette
 (oder Alt+Klick) · **E** Radierer. Linke Maustaste malt die gewählte Kachel, rechte malt „Leer"
@@ -55,8 +56,8 @@ einen Status-Punkt (grün: nichts gefunden, gelb: Warnungen, rot: Fehler) und ei
 
 | Route | Zweck |
 |---|---|
-| `GET /api/state` | `{hash, content: {levels, enemies, attacks, tiles, campaign, screens}, music, history}` |
-| `GET /api/check` | Befunde des Spiels: `{available, errors, warnings, findings: [{severity, file, screen, x, y, text}]}` |
+| `GET /api/state` | `{hash, content: {levels, enemies, attacks, tiles, campaign, screens, story}, music, history}` |
+| `GET /api/check` | Befunde des Spiels: `{available, errors, warnings, enemy_moves: [...], findings: [{severity, file, screen, x, y, text}]}` |
 | `POST /api/ops` | `{base_hash, reason, ops: [...]}` → `{hash, changed, step}`; 409 bei Konflikt, 400 bei Ablehnung |
 | `POST /api/undo`, `/api/redo` | `{base_hash}` |
 | `POST /api/play` | `{level, mode: "test" \| "normal" \| "challenge" \| "secret"}` startet das Spiel |
@@ -68,7 +69,7 @@ Ops:
 | Op | Felder |
 |---|---|
 | `set_cells` | `level, screen, cells: [[x, y, code], …]` |
-| `put` | `kind: level \| enemy \| attacks \| tiles \| campaign \| screens`, `name` (bei level/enemy), `doc` |
+| `put` | `kind: level \| enemy \| attacks \| tiles \| campaign \| screens \| story`, `name` (bei level/enemy), `doc` |
 | `delete` | `kind: level \| enemy`, `name` |
 | `rename` | `kind: level \| enemy`, `from`, `to` – zieht Kampagne bzw. `mirror_of` mit |
 | `add_screen` / `move_screen` / `remove_screen` | `level`, `x, y` bzw. `screen` |

@@ -375,12 +375,7 @@ void LoadEnemies(const fs::path& dir, Content& content, std::vector<Finding>& f)
                         c.Err(where + ": unknown move \"" + mv.s + "\"");
                         continue;
                     }
-                    const bool enemyMove = k == MoveKind::Frozen || k == MoveKind::Idle || k == MoveKind::Down ||
-                                           k == MoveKind::Up || k == MoveKind::Left || k == MoveKind::Right ||
-                                           k == MoveKind::JustMove || k == MoveKind::JustMoveUp ||
-                                           k == MoveKind::JustMoveDown || k == MoveKind::BigJump ||
-                                           k == MoveKind::NoHover || k == MoveKind::Stop;
-                    if (!enemyMove) c.Err(where + ": \"" + mv.s + "\" is no enemy move");
+                    if (!IsEnemyMove(k)) c.Err(where + ": \"" + mv.s + "\" is no enemy move");
                     an.moves.push_back(k);
                 }
             if (an.moves.empty()) c.Err(where + ": the move list is empty");
@@ -501,11 +496,11 @@ void LoadScreens(const fs::path& dir, Content& content, std::vector<Finding>& f)
     }
 }
 
-void CheckLevel(const Content& content, const Level& lv, bool isLoading, std::vector<Finding>& f)
+void CheckOneLevel(const Content& content, const Level& lv, bool isLoading, std::vector<Finding>& f)
 {
     Ctx c{f, lv.file};
     int players = 0, goals = 0, gates = 0;
-    std::map<int, int> portals, keys, doors, switches, switchDoors;
+    std::map<int, int> portals, keys, doors, switches, switchDoors, leds, lasers;
     std::set<int> shutdownLocks;  // switches that stop an enemy of this level
     // Where each code stands (screen, x, y), so a finding can point at the cell (the editor's "Zeigen").
     struct At { int s, x, y; };
@@ -550,6 +545,17 @@ void CheckLevel(const Content& content, const Level& lv, bool isLoading, std::ve
                 if (v >= Tile::DoorFirst && v <= Tile::DoorLast) ++doors[v];
                 if (v >= Tile::SwitchFirst && v <= Tile::SwitchLast) ++switches[v];
                 if (v >= Tile::SwitchDoorFirst && v <= Tile::SwitchDoorLast) ++switchDoors[v];
+                if ((v >= Tile::LedFirst && v <= Tile::LedLast) || (v >= Tile::LedLitFirst && v <= Tile::LedLitLast))
+                {
+                    const int dark = v <= Tile::LedLast ? v : v - (Tile::LedLitFirst - Tile::LedFirst);
+                    ++leds[dark];
+                    at[dark].push_back(At{int(s), x, y});
+                }
+                if (v >= Tile::LaserFirst && v <= Tile::LaserLast)
+                {
+                    ++lasers[v];
+                    at[v].push_back(At{int(s), x, y});
+                }
             }
     if (isLoading) return;
     if (players == 0) c.Warn("no active player (tile 1): nobody can move");
@@ -562,6 +568,13 @@ void CheckLevel(const Content& content, const Level& lv, bool isLoading, std::ve
     for (const auto& k : keys)
         if (!doors.count(k.first + 30))
             warnAt("key " + std::to_string(k.first) + " has no door " + std::to_string(k.first + 30), at[k.first][0]);
+    const int ledToLaser = Tile::LaserFirst - Tile::LedFirst;
+    for (const auto& l : leds)
+        if (!lasers.count(l.first + ledToLaser))
+            warnAt("LED " + std::to_string(l.first) + " has no laser barrier " + std::to_string(l.first + ledToLaser), at[l.first][0]);
+    for (const auto& l : lasers)
+        if (!leds.count(l.first - ledToLaser))
+            warnAt("laser barrier " + std::to_string(l.first) + " has no LED " + std::to_string(l.first - ledToLaser), at[l.first][0]);
     for (const auto& s : switches)
         if (!switchDoors.count(s.first + 5) && !shutdownLocks.count(s.first))
             warnAt("switch " + std::to_string(s.first) + " has no switch door " + std::to_string(s.first + 5) + " and stops no enemy",
@@ -663,6 +676,12 @@ std::string JsonEscape(const std::string& s)
 
 const char* MoveName(MoveKind m) { return kMoveNames[size_t(m)]; }
 
+bool IsEnemyMove(MoveKind m)
+{
+    return m != MoveKind::SmallBox && m != MoveKind::MediumBox && m != MoveKind::LargeBox && m != MoveKind::Rain &&
+           m != MoveKind::Count;
+}
+
 bool MoveFromName(const std::string& s, MoveKind& out)
 {
     for (size_t i = 0; i < size_t(MoveKind::Count); ++i)
@@ -696,6 +715,81 @@ const AttackDef* Content::FindAttack(int code) const
     return nullptr;
 }
 
+bool IsStoryItem(int code)
+{
+    return (code >= Tile::KeyFirst && code <= Tile::KeyLast) || code == Tile::SecretKey || code == Tile::TimeStopPickup ||
+           code == Tile::HoverPickup || code == Tile::SwitchPickup;
+}
+
+void LoadStoryText(const std::string& text, Content& content, std::vector<Finding>& findings)
+{
+    content.story.clear();
+    Ctx c{findings, "story.json"};
+    JsonValue v;
+    std::string err;
+    if (!ParseJson(text, v, err)) { c.Err("not valid JSON: " + err); return; }
+    if (v.kind != JsonValue::Object) { c.Err("the file must hold one JSON object"); return; }
+    const JsonValue* fmt = v.Find("format");
+    if (!fmt || fmt->kind != JsonValue::String || fmt->s != "georush-story/1")
+    {
+        c.Err("\"format\" must be \"georush-story/1\"");
+        return;
+    }
+    const JsonValue* list = Need(c, v, "entries", JsonValue::Array, "story");
+    if (!list) return;
+    std::set<std::string> ids;
+    for (const JsonValue& e : list->arr)
+    {
+        if (e.kind != JsonValue::Object) { c.Err("every entry must be an object"); continue; }
+        StoryEntry s;
+        if (!NeedString(c, e, "id", s.id, "entry")) continue;
+        if (s.id.empty()) { c.Err("every entry needs an id"); continue; }
+        const std::string at = "entry \"" + s.id + "\"";
+        if (!ids.insert(s.id).second) c.Err(at + " is listed twice");
+        std::string when;
+        NeedString(c, e, "when", when, at);
+        if (when == "level") s.when = StoryWhen::Level;
+        else if (when == "pickup") s.when = StoryWhen::Pickup;
+        else if (when == "death") s.when = StoryWhen::Death;
+        else c.Err(at + ": \"when\" must be level, pickup or death");
+        if (e.Find("level")) NeedString(c, e, "level", s.level, at);
+        if (when == "level" && s.level.empty()) c.Err(at + ": a level entry names its level");
+        if (!s.level.empty() && !content.FindLevel(s.level)) c.Warn(at + ": level \"" + s.level + "\" does not exist");
+        if (when == "pickup")
+        {
+            if (NeedInt(c, e, "object", s.object, at) && !IsStoryItem(s.object))
+                c.Err(at + ": object " + std::to_string(s.object) + " is no item (keys 5..9, 662, 9997, 9998, 9999)");
+        }
+        else if (e.Find("object"))
+        {
+            c.Err(at + ": only a pickup entry names an object");
+        }
+        const JsonValue* lines = Need(c, e, "lines", JsonValue::Array, at);
+        if (lines && lines->arr.empty()) c.Err(at + " says nothing");
+        for (size_t i = 0; lines && i < lines->arr.size(); ++i)
+        {
+            const JsonValue& l = lines->arr[i];
+            const std::string li = at + ": line " + std::to_string(i + 1);
+            if (l.kind != JsonValue::Object) { c.Err(li + " must be an object"); continue; }
+            StoryLine line;
+            std::string mood;
+            NeedString(c, l, "mood", mood, li);
+            if (mood == "normal") line.mood = Mood::Normal;
+            else if (mood == "elan") line.mood = Mood::Elan;
+            else if (mood == "plot") line.mood = Mood::Plot;
+            else if (mood == "ask") line.mood = Mood::Ask;
+            else c.Err(at + ": unknown mood \"" + mood + "\" (normal, elan, plot or ask)");
+            NeedString(c, l, "text", line.text, li);
+            size_t chars = 0;
+            for (unsigned char ch : line.text) chars += (ch & 0xC0) != 0x80;
+            if (line.text.empty()) c.Err(li + " has no text");
+            else if (chars > kStoryLineMax) c.Warn(li + " is longer than " + std::to_string(kStoryLineMax) + " characters");
+            s.lines.push_back(line);
+        }
+        content.story.push_back(std::move(s));
+    }
+}
+
 bool LoadContent(const std::string& dirName, Content& content, std::vector<Finding>& findings)
 {
     content = Content();
@@ -709,6 +803,13 @@ bool LoadContent(const std::string& dirName, Content& content, std::vector<Findi
     LoadLevels(dir, content, findings);
     LoadCampaign(dir, content, findings);
     LoadScreens(dir, content, findings);
+    // The story (not in the original): a data folder without one has none.
+    if (fs::exists(dir / "story.json"))
+    {
+        std::string text;
+        if (ReadText(dir / "story.json", text)) LoadStoryText(text, content, findings);
+        else Ctx{findings, "story.json"}.Err("file cannot be read");
+    }
 
     Ctx c{findings, "campaign.json"};
     const Campaign& k = content.campaign;
@@ -731,7 +832,7 @@ bool LoadContent(const std::string& dirName, Content& content, std::vector<Findi
     {
         if (!kv.second.music.empty() && !musicExists(kv.second.music))
             Ctx{findings, kv.second.file}.Err("music file \"" + kv.second.music + "\" is missing");
-        CheckLevel(content, kv.second, kv.first == k.loading, findings);
+        CheckOneLevel(content, kv.second, kv.first == k.loading, findings);
     }
     for (size_t i = before; i < findings.size(); ++i)
         if (findings[i].severity == Finding::Error) return false;
@@ -742,8 +843,12 @@ std::string FindingsJson(const std::vector<Finding>& findings)
 {
     int errors = 0, warnings = 0;
     for (const Finding& f : findings) (f.severity == Finding::Error ? errors : warnings)++;
+    // The moves a figure can take, as the check knows them: Levelwerk's moveset offers these.
+    std::string moves;
+    for (size_t i = 0; i < size_t(MoveKind::Count); ++i)
+        if (IsEnemyMove(MoveKind(i))) moves += std::string(moves.empty() ? "" : ", ") + "\"" + kMoveNames[i] + "\"";
     std::string o = "{\n  \"errors\": " + std::to_string(errors) + ",\n  \"warnings\": " + std::to_string(warnings) +
-                    ",\n  \"findings\": [";
+                    ",\n  \"enemy_moves\": [" + moves + "],\n  \"findings\": [";
     for (size_t i = 0; i < findings.size(); ++i)
     {
         const Finding& f = findings[i];
@@ -754,4 +859,9 @@ std::string FindingsJson(const std::vector<Finding>& findings)
     }
     o += findings.empty() ? "]\n}\n" : "\n  ]\n}\n";
     return o;
+}
+
+void CheckLevel(const Content& content, const Level& level, bool isLoading, std::vector<Finding>& findings)
+{
+    CheckOneLevel(content, level, isLoading, findings);
 }

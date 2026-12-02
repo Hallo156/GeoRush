@@ -114,6 +114,64 @@
       "name": "Todesblock"
     },
     {
+      "code": 21,
+      "color": "#380F0F",
+      "kind": "led",
+      "name": "LED 1 aus (rot)"
+    },
+    {
+      "code": 22,
+      "color": "#0F3818",
+      "kind": "led",
+      "name": "LED 2 aus (grün)"
+    },
+    {
+      "code": 23,
+      "color": "#0F2138",
+      "kind": "led",
+      "name": "LED 3 aus (blau)"
+    },
+    {
+      "code": 24,
+      "color": "#38300D",
+      "kind": "led",
+      "name": "LED 4 aus (gelb)"
+    },
+    {
+      "code": 25,
+      "color": "#380F30",
+      "kind": "led",
+      "name": "LED 5 aus (violett)"
+    },
+    {
+      "code": 26,
+      "color": "#FF8C1A",
+      "kind": "schleuder",
+      "name": "Schleuder hoch",
+      "timestop": "#FF8C1A"
+    },
+    {
+      "code": 27,
+      "color": "#FF8C1A",
+      "kind": "schleuder",
+      "name": "Schleuder rechts",
+      "timestop": "#FF8C1A"
+    },
+    {
+      "code": 28,
+      "color": "#FF8C1A",
+      "kind": "schleuder",
+      "name": "Schleuder runter",
+      "timestop": "#FF8C1A"
+    },
+    {
+      "code": 29,
+      "color": "#FF8C1A",
+      "kind": "schleuder",
+      "name": "Schleuder links",
+      "timestop": "#FF8C1A"
+    },
+    {
       "code": 30,
       "color": {
         "base": "#960096",
@@ -223,6 +281,36 @@
       "color": "#FFFF00",
       "kind": "wand",
       "name": "Wand gelb"
+    },
+    {
+      "code": 70,
+      "color": "#FF4646",
+      "kind": "laser",
+      "name": "Laserschranke 1 (rot)"
+    },
+    {
+      "code": 71,
+      "color": "#46FF6E",
+      "kind": "laser",
+      "name": "Laserschranke 2 (grün)"
+    },
+    {
+      "code": 72,
+      "color": "#4696FF",
+      "kind": "laser",
+      "name": "Laserschranke 3 (blau)"
+    },
+    {
+      "code": 73,
+      "color": "#FFDC3C",
+      "kind": "laser",
+      "name": "Laserschranke 4 (gelb)"
+    },
+    {
+      "code": 74,
+      "color": "#FF46DC",
+      "kind": "laser",
+      "name": "Laserschranke 5 (violett)"
     },
     {
       "code": 80,
@@ -345,6 +433,36 @@
       }
     },
     {
+      "code": 90,
+      "color": "#FF4646",
+      "kind": "led",
+      "name": "LED 1 an (rot)"
+    },
+    {
+      "code": 91,
+      "color": "#46FF6E",
+      "kind": "led",
+      "name": "LED 2 an (grün)"
+    },
+    {
+      "code": 92,
+      "color": "#4696FF",
+      "kind": "led",
+      "name": "LED 3 an (blau)"
+    },
+    {
+      "code": 93,
+      "color": "#FFDC3C",
+      "kind": "led",
+      "name": "LED 4 an (gelb)"
+    },
+    {
+      "code": 94,
+      "color": "#FF46DC",
+      "kind": "led",
+      "name": "LED 5 an (violett)"
+    },
+    {
       "code": 98,
       "color": {
         "effect": "fade"
@@ -427,6 +545,20 @@
       "kind": "deko",
       "name": "Deko dunkel",
       "timestop": "#323232"
+    },
+    {
+      "code": 9997,
+      "color": "#32C8FF",
+      "kind": "faehigkeit",
+      "name": "Hover-Item",
+      "timestop": "#32C8FF"
+    },
+    {
+      "code": 9998,
+      "color": "#32C8FF",
+      "kind": "faehigkeit",
+      "name": "Wechsel-Item",
+      "timestop": "#32C8FF"
     },
     {
       "code": 9999,

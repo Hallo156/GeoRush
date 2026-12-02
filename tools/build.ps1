@@ -11,7 +11,7 @@ $audio = Invoke-Compile -Sources (Get-Sources 'src\audio\*.cpp') -ObjDir 'build\
     -Headers @('src\audio\*.h')
 $platform = Invoke-Compile -Sources @((Join-Path $Root 'src\platform\main.cpp'), (Join-Path $Root 'src\platform\Audio.cpp')) `
     -ObjDir 'build\obj\platform' -Flags "$FlagsO2 /DUNICODE /D_UNICODE" `
-    -Headers @('src\sim\*.h', 'src\audio\*.h', 'src\platform\*.h', 'src\platform\*.inl')
+    -Headers @('src\sim\*.h', 'src\view\*.h', 'src\audio\*.h', 'src\platform\*.h', 'src\platform\*.inl')
 
 $res = Join-Path $Root 'build\obj\platform\georush.res'
 $rc = Join-Path $Root 'src\platform\georush.rc'

@@ -114,6 +114,19 @@ class Ops(StoreCase):
         self.assertEqual(new["name"], "Eye2")
         self.assertEqual(new["format"], "georush-enemy/1")
 
+    def test_put_writes_the_story_canonically_and_undo_takes_it_back(self):
+        before = self.read("story.json")
+        story = json.loads(before)
+        story.pop("format")
+        story["entries"].append({"id": "extra", "when": "death", "lines": [{"mood": "ask", "text": "Again?"}]})
+        self.apply([{"op": "put", "kind": "story", "doc": story}], "Story: extra")
+        text = self.read("story.json")
+        self.assertEqual(gd.dumps(json.loads(text)), text)
+        self.assertEqual(json.loads(text)["format"], "georush-story/1")
+        self.assertEqual(json.loads(text)["entries"][-1]["id"], "extra")
+        self.store.undo(self.store.current_hash())
+        self.assertEqual(self.read("story.json"), before)
+
     def test_bad_names_and_shapes_are_refused(self):
         for op in ({"op": "rename", "kind": "level", "from": "Key", "to": "../evil"},
                    {"op": "put", "kind": "level", "name": "X", "doc": {"screens": [{"x": 0, "y": 0, "grid": [[0]]}]}},

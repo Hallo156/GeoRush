@@ -23,11 +23,25 @@ eine reine Beschreibung des Originals und werden bei Fixes nicht neu gesetzt.
 
 ## Bild-Harness
 
-`render_frames.exe` zeichnet ohne Fenster mit dem Code des Spiels: Menü-Felder (auch 150 % DPI, Log nach
+`render_frames.exe` zeichnet ohne Fenster mit dem Code des Spiels: alle Menü-Seiten (mit leerem und
+Beispiel-Spielstand, Levelauswahl mit offenem und gesperrtem Level unter der Maus, 150 % DPI, Log nach
 drei Levels, Geheim-Finale, Abschied), das erste Bild jedes Levels, die Anordnung jedes Mehrfenster-Levels
-auf einem 1920 × 1080-Bildschirm, Zeitstopp-Farben, Start-Übergang, Levelwechsel, Tod, Sieg. Je Bild ein
-PNG und ein FNV-Hash in `frame_hashes.txt`; Probleme (Level startet nicht, Fenster außerhalb des
-Bildschirms) stehen in `harness_report.txt`. `check_baseline.ps1` vergleicht die Hashes mit
+auf einem 1920 × 1080-Bildschirm, Zeitstopp-Farben, Schweben, die Fähigkeits-Items, die Story-Blase,
+die Schleudern (still und im Flug), Start-Übergang, Levelwechsel, Tod, Sieg; dazu das Menü mitten in
+einem Seitenwechsel, beim Tippen ins Log und mit Streifen unter der Maus. Die Spielbilder zeigen den Look
+des Spiels: ein eigener `Animator` sieht den Stand und liefert das Bild eine Sekunde später (`Settled`),
+wenn alles Begonnene zur Ruhe gekommen ist. Je Bild ein PNG und ein FNV-Hash
+in `frame_hashes.txt`; Probleme (Level startet nicht, Fenster außerhalb des Bildschirms) stehen in
+`harness_report.txt`.
+
+Dazu prüft `LookChecks` Pixel für Pixel, was am Look schon einmal schiefging oder was DEV gewählt hat:
+kein weißes Loch unter verblassenden oder wachsenden Blöcken, Rückwand eine Blocktiefe zurück, die
+Wirbelmündung vor der Kante, Linse um Ziele (gegen dasselbe Bild ohne Linse), runde Spielerfront eine
+halbe Blocktiefe zurück und eckige Karte, Konstrukte rund nur außen mit Haarlinie innen, Wände verdecken
+die Figur dahinter, Deko nie auf den Fronten, Parallaxe beim Gehen, Tiefe von Objekten hinter der Wand
+daneben (R19), das Licht der LED-Felder als Parallelogramm. `MenuChecks` prüft die Bewegung des Menüs:
+eine Seite poppt auf und steht nach 0,6 s, ein Log-Eintrag tippt sich und ist nach 4 s ganz da, die Figur
+atmet, die Streifen unter der Maus fließen. `check_baseline.ps1` vergleicht die Hashes mit
 `tests/baseline` (`-Freeze` nur auf DEVs Wort, nachdem jedes geänderte Bild angesehen wurde). GDI-Text ist
 nur auf derselben Maschine pixelgleich.
 

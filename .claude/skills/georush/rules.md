@@ -16,8 +16,9 @@ Jede Regel steht nur hier. Eine Ablaufdatei, die eine Regel verschärft, sagt da
 
 ## B. Code
 
-- **R5 Regeln bleiben rein.** `src/sim` und `src/audio` ohne `<windows.h>`, Uhr, Threads, Dateischreiben.
-  Zeit nur über `Game::Update(ms)`, Eingaben nur über `Game::Key`.
+- **R5 Regeln bleiben rein.** `src/sim`, `src/view` und `src/audio` ohne `<windows.h>`, Uhr, Threads,
+  Dateischreiben. Zeit nur über `Game::Update(ms)` und `Animator::Observe(game, ms)`, Eingaben nur über
+  `Game::Key`; die Regeln lesen nie aus `src/view`.
 - **R6 Ein Thread.** Nichts in der Plattform ruft die Welt aus einem anderen Thread; der Audio-Thread
   berührt nur `MusicTrack` unter seiner Critical Section.
 - **R7 Erst rot, dann grün.** Neues Verhalten und jeder Fix beginnen mit einem Test, der ohne die Änderung
@@ -26,6 +27,11 @@ Jede Regel steht nur hier. Eine Ablaufdatei, die eine Regel verschärft, sagt da
 - **R9 Erst suchen, dann bauen.** Vorhandene Helfer (`Game`, `World`, `Palette`, `georush_data`, Test-
   Helfer wie `DropOnto`) wiederverwenden statt daneben neu bauen.
 - **R10 Ein Build zur Zeit.** Die Skripte teilen `build\obj`; parallel nur Läufe, nie zwei Builds.
+- **R19 Tiefe stimmt.** Was in die Tiefe ragt (nach oben rechts, Kabinettprojektion), liegt hinter den
+  Fronten der Blöcke und wird von einer Wand daneben verdeckt — nie darüber gezeichnet. Neues mit Tiefe
+  kommt in `DrawLook` vor die Fronten (Schritt 6) oder nutzt `g_depth`; nach den Fronten nur, was wirklich
+  davor liegt. Jedes neue Objekt bekommt eine Zeile in der `look:`-Prüfung „Depth“ (`render_frames.cpp`),
+  und sein Bild wird an einer Wand angesehen (DEV, nach dem Schleuder-Hologramm vor der Wand).
 
 ## C. Inhalte und Referenzen
 

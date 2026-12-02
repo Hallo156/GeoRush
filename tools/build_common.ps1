@@ -94,6 +94,10 @@ function Invoke-Link {
     if ($LASTEXITCODE -ne 0) { $out | Select-Object -First 20 | ForEach-Object { Write-Host $_ }; throw "link failed for $Exe" }
 }
 
+# The pure layers: the rules (src\sim) and the look (src\view), which only reads the rules.
 function Get-SimObjects {
-    Invoke-Compile -Sources (Get-Sources 'src\sim\*.cpp') -ObjDir 'build\obj\sim' -Flags $FlagsO2 -Headers @('src\sim\*.h')
+    $sim = Invoke-Compile -Sources (Get-Sources 'src\sim\*.cpp') -ObjDir 'build\obj\sim' -Flags $FlagsO2 -Headers @('src\sim\*.h')
+    $view = Invoke-Compile -Sources (Get-Sources 'src\view\*.cpp') -ObjDir 'build\obj\view' -Flags $FlagsO2 `
+        -Headers @('src\sim\*.h', 'src\view\*.h')
+    @($sim) + @($view)
 }

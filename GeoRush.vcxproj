@@ -103,12 +103,14 @@
   <ItemGroup>
     <ClCompile Include="src\sim\*.cpp" />
     <ClCompile Include="src\audio\*.cpp" />
+    <ClCompile Include="src\view\*.cpp" />
     <ClCompile Include="src\platform\main.cpp" />
     <ClCompile Include="src\platform\Audio.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="src\sim\*.h" />
     <ClInclude Include="src\audio\*.h" />
+    <ClInclude Include="src\view\*.h" />
     <ClInclude Include="src\platform\*.h" />
     <None Include="src\platform\*.inl" />
   </ItemGroup>

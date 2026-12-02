@@ -10,3 +10,6 @@ build/
 # Editor working state
 editor/history/
 __pycache__/
+
+# Survey pages (umfrage:seite), working state
+.umfragen/

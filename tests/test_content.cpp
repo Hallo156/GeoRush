@@ -50,7 +50,7 @@ TEST(content_shipped_data_loads_without_errors)
     CHECK(ok);
     for (const Finding& f : findings)
         if (f.severity == Finding::Error) std::printf("    error %s: %s\n", f.file.c_str(), f.text.c_str());
-    CHECK_EQ(int(c.levels.size()), 39);
+    CHECK_EQ(int(c.levels.size()), 40);  // the 38 of the campaigns, the loading screen and LedLights (LED fields, outside the campaigns)
     CHECK_EQ(int(c.enemies.size()), 15);
     CHECK_EQ(int(c.attacks.size()), 23);
     CHECK_EQ(int(c.campaign.normal.size()), 20);
@@ -156,4 +156,27 @@ TEST(content_reports_broken_files_with_their_place)
     CHECK(grid);
     CHECK(enemy);
     CHECK(portal);
+}
+
+// What a figure can do is the game's to say: every move but the projectiles' own (boxes, rain), the
+// diagonals too; the check names them, so Levelwerk's moveset follows the game.
+TEST(content_the_check_names_the_moves_of_a_figure)
+{
+    for (const char* m : {"Frozen", "Idle", "LEFT", "RIGHT", "UP", "DOWN", "UPLEFT", "UPRIGHT", "DOWNLEFT", "DOWNRIGHT", "JustMove",
+                          "JustMoveUP", "JustMoveDOWN", "BigJump", "NoHover", "Stop"})
+    {
+        MoveKind k;
+        CHECK(MoveFromName(m, k));
+        CHECK(IsEnemyMove(k));
+    }
+    for (const char* m : {"SmallBox", "MediumBox", "LargeBox", "Rain"})
+    {
+        MoveKind k;
+        CHECK(MoveFromName(m, k));
+        CHECK(!IsEnemyMove(k));
+    }
+    const std::string json = FindingsJson({});
+    CHECK(json.find("\"enemy_moves\": [\"Frozen\", \"Idle\"") != std::string::npos);
+    CHECK(json.find("\"UPRIGHT\"") != std::string::npos);
+    CHECK(json.find("\"Rain\"") == std::string::npos);
 }

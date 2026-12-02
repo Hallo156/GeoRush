@@ -9,7 +9,10 @@
 Spieler und Ziel an. Malen: B Stift, R Rechteck (Umschalt: Rand), F Füllen, I Pipette, E Radierer; rechts
 malt Leer. Fenster-Karte: „+ Fenster" für Mehrfenster-Levels, Ziehen verschiebt. Kampagne (2): Levels in
 die Folgen ziehen. Der Prüfstatus oben zeigt sofort, ob das Level spielbar ist; „Zeigen" springt zur Zelle.
-„▶ Spielen" (Strg+Enter) startet das Level im Spiel.
+„▶ Spielen" (Strg+Enter) startet das Level im Spiel. Story (7): was der Würfel sagt, wenn ein Level beginnt,
+etwas aufgehoben wird oder er stirbt; Texte auf Englisch, je Zeile eine Stimmung, höchstens 160 Zeichen.
+Neue Bausteine: Schleudern 26–29 (in Pfeilrichtung bis zur nächsten Wand), Hover-Item 9997, Wechsel-Item 9998
+(sperren die Fähigkeit im Modus bis dorthin).
 
 ## Selbst (per API)
 

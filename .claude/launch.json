@@ -4,14 +4,41 @@
     {
       "name": "Levelwerk",
       "runtimeExecutable": "python",
-      "runtimeArgs": ["editor/server.py", "--no-browser", "--port", "8790"],
+      "runtimeArgs": [
+        "editor/server.py",
+        "--no-browser",
+        "--port",
+        "8790"
+      ],
       "port": 8790
     },
     {
       "name": "Levelwerk (Probe)",
       "runtimeExecutable": "python",
-      "runtimeArgs": ["editor/server.py", "--no-browser", "--port", "8791", "--data", "build/editor-probe/data", "--history", "build/editor-probe/history"],
+      "runtimeArgs": [
+        "editor/server.py",
+        "--no-browser",
+        "--port",
+        "8791",
+        "--data",
+        "build/editor-probe/data",
+        "--history",
+        "build/editor-probe/history"
+      ],
       "port": 8791
+    },
+    {
+      "name": "umfrage",
+      "runtimeExecutable": "py",
+      "runtimeArgs": [
+        "-3",
+        "H:/PROJAGA/Tools/claude-plugins/umfrage/skills/seite/scripts/umfrage.py",
+        "serve",
+        ".umfragen",
+        "--port",
+        "8780"
+      ],
+      "port": 8780
     }
   ]
 }

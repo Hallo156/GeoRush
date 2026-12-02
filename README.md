@@ -16,6 +16,10 @@ Steuerung (empfohlen): **A/D** oder Mausrad seitwärts · **W/Leertaste** spring
 **1–9** oder **C/X** Würfel wechseln · **F** Zeitstopp (sobald eingesammelt). Unter *Options* gibt es die
 alte Steuerung (nur Leertaste und Mausrad). Jeder Seitwärtsschritt spult die Musik eine Sekunde vor.
 
+Der Fortschritt speichert sich nach jedem geschafften Level selbst, unter
+`Gespeicherte Spiele\PorismDIMs Studios\GeoRush`. *Levels* zeigt alle geschafften und das nächste
+offene Level von Normal und Challenge; *Play* macht dort weiter, wo du aufgehört hast.
+
 ## Bauen
 
 Visual Studio 2022 (C++), PowerShell:

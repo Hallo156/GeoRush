@@ -78,11 +78,13 @@
     <ClCompile Include="tests\*.cpp" />
     <ClCompile Include="src\sim\*.cpp" />
     <ClCompile Include="src\audio\*.cpp" />
+    <ClCompile Include="src\view\*.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="tests\*.h" />
     <ClInclude Include="src\sim\*.h" />
     <ClInclude Include="src\audio\*.h" />
+    <ClInclude Include="src\view\*.h" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
 </Project>

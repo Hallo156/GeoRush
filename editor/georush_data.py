@@ -16,6 +16,7 @@ FORMATS = {
     "tiles": "georush-tiles/1",
     "campaign": "georush-campaign/1",
     "screens": "georush-screens/1",
+    "story": "georush-story/1",
 }
 
 GRID = 24

@@ -156,6 +156,26 @@ main { flex: 1; display: flex; min-height: 0; position: relative; }
 .move .i { width: 24px; text-align: right; color: var(--mute); font-size: 11.5px; font-variant-numeric: tabular-nums; }
 .move select { flex: 1; padding: 2px 5px; }
 .move button { padding: 0 6px; }
+.move { border-radius: 5px; border: 1px solid transparent; cursor: pointer; }
+.move.on { background: var(--acc-soft); border-color: var(--acc); }
+.move .g, .mv .g { width: 22px; flex: none; text-align: center; font-size: 13px; }
+.move.drop-before { box-shadow: inset 0 2px 0 var(--acc); }
+.move.drop-after { box-shadow: inset 0 -2px 0 var(--acc); }
+.moves.drop-end { box-shadow: inset 0 -2px 0 var(--acc); }
+.moveset { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; }
+.mv { justify-content: flex-start; padding: 3px 5px; font-size: 12px; gap: 3px; overflow: hidden; }
+h3.sub { margin-top: 14px; }
+#enPatSearch { width: 100%; }
+.patterns { display: flex; flex-direction: column; gap: 4px; max-height: 360px; overflow-y: auto; margin-top: 6px; }
+.pattern { display: flex; gap: 7px; align-items: center; padding: 4px; border-radius: 7px; border: 1px solid var(--line); cursor: grab; }
+.pattern:hover { border-color: var(--acc); }
+.pattern canvas { width: 34px; height: 34px; flex: none; object-fit: contain; image-rendering: pixelated; background: var(--stage); border-radius: 4px; }
+.pattern .meta { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.pattern .meta b { font-size: 12px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pattern .meta span { font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pattern .glyphs { color: var(--ink); letter-spacing: .5px; }
+.pattern .acts { display: flex; flex-direction: column; gap: 2px; flex: none; }
+.pattern .acts button { padding: 1px 6px; font-size: 11px; }
 
 /* attacks */
 .shots { display: flex; flex-direction: column; gap: 8px; margin-bottom: 8px; }
@@ -205,3 +225,9 @@ dialog::backdrop { background: rgba(0, 0, 0, .45); }
 dialog h3 { text-transform: none; letter-spacing: 0; font-size: 15px; color: var(--ink); }
 dialog p { color: var(--mute); margin: 0 0 10px; }
 dialog input { width: 100%; margin-bottom: 12px; }
+
+/* Story: a line's editor; the chosen line is marked, its text box spans the editor. */
+.story-line { grid-template-columns: 1fr; }
+.story-line.on { border-color: var(--acc); }
+.story-line .wide { grid-column: 1 / -1; }
+.story-line textarea { width: 100%; resize: vertical; font: inherit; color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 5px 6px; }

@@ -5,6 +5,7 @@
 | Schicht | Ordner | Darf | Darf nicht |
 |---|---|---|---|
 | Regeln | `src/sim` | rechnen, Inhalte laden und prüfen | Windows, Uhr, Threads, Dateien schreiben |
+| Look | `src/view` | das Spiel lesen, Übergänge und Figuren daraus machen | Windows, Uhr, in die Regeln schreiben |
 | Musik ohne Gerät | `src/audio` | WAV lesen, mischen, vorspulen | Windows |
 | Plattform | `src/platform` | Fenster, GDI, waveOut, Tastatur, Datei-Suche | Spielregeln |
 
@@ -13,11 +14,16 @@
 `TakeEvents()` (Musik, Log-Einträge, Spielende). Die Plattform zeichnet, was `View()` sagt, und spielt,
 was die Events sagen — sie entscheidet nichts.
 
+Zwischen `View()` und dem Bild steht `src/view` (`Animator`): es sieht das Spiel nach jedem Takt
+(`Observe(game, ms)`), vergleicht mit dem letzten Bild und macht daraus ein `FrameLook` je Fenster —
+Zellen mit Übergang, Figuren mit Weg, Effekte, die Rückwand. Die Regeln lesen nie daraus, darum ändert der
+Look keinen Referenzlauf; sein eigener Zufall (Portal-Wege, Funken) ist vom Zufall der Regeln getrennt.
+
 ## Ein Thread
 
 Das Original lief auf zwei Threads (Swing-Tasten und eine Schwerkraft-Schleife), die dieselben Listen
 ohne Absicherung änderten — daher die zufälligen Abstürze. Jetzt läuft alles im Hauptloop: Nachrichten
-abholen → `Update(ms)` → Events behandeln → Fenster abgleichen → `FrameSleep` (60 Hz). Eine Taste ist ein
+abholen → `Update(ms)` → Events behandeln → `g_look.Observe` → Fenster abgleichen → `FrameSleep` (60 Hz). Eine Taste ist ein
 Takt der Welt; Schwerkraft ist ein Takt alle 303 ms. Nur der waveOut-Mischthread läuft daneben und
 berührt nur die Musikdaten (unter einer Critical Section).
 
@@ -50,3 +56,5 @@ Meldung nennt Datei und Fehler, statt still Ersatzwerte zu nehmen.
   Angriffsfelder; `Apply(Input)` ist ein Takt. Port von `FieldGen.moveActive` und den Entity-Klassen.
 - `Game` (Game.h): Phasen `Idle · Wipe · NumberWait · NumberShow · Reveal · Playing · Dying · Win · Over`.
 - `Palette`: Farbeffekte (Regenbogen, Blinken, Pulsieren, Verblassen) mit eigenem Takt.
+- `Animator`, `FrameLook` (view/Look.h): der Look; `Look::` hält die festen Zahlen aus DEVs Wahl (Tiefe,
+  Rundung, Figurentiefe, Stauchen), die Animator und Zeichnen teilen.

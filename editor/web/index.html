@@ -111,8 +111,15 @@
       <div class="panel">
         <h3>Bewegungsfolge <span class="chip" id="enMoveCount"></span></h3>
         <div class="moves" id="enMoves"></div>
-        <div class="row"><select id="enMoveKind"></select><button id="enMoveAdd">+ Schritt</button></div>
-        <p class="hint">Ein Schritt je Spieltakt, danach von vorn. Die Prüfung meldet, wenn Schritte und Bilder nicht zusammenpassen.</p>
+        <p class="hint">Ein Schritt je Spieltakt, danach von vorn. Jeder Schritt außer <b>warten</b> und <b>anhalten</b> zeigt das nächste Bild: Einsetzen legt Kopien des Bildes an dieser Stelle dazu, Entfernen nimmt solche Kopien wieder weg, nie ein gemaltes Bild. Wer nicht fliegen kann, fällt jeden Takt ein Feld, solange unter ihm Platz ist.</p>
+      </div>
+      <div class="panel">
+        <h3>Moveset <span class="chip" id="enInsertAt"></span></h3>
+        <div class="moveset" id="enMoveset"></div>
+        <h3 class="sub">Abläufe der Figuren</h3>
+        <input id="enPatSearch" type="search" placeholder="Figur suchen …">
+        <div class="patterns" id="enPatterns"></div>
+        <p class="hint">Klicken setzt nach dem gewählten Schritt ein (ohne Wahl ans Ende), Ziehen an jede Stelle der Bewegungsfolge. <b>+ Animation</b> macht aus einem Ablauf eine neue Animation mit dem gewählten Bild.</p>
       </div>
     </div>
   </section>
@@ -176,6 +183,34 @@
         <h3>Neue Stücke</h3>
         <p class="hint">WAV mit 16 bit (Stereo, 48 kHz wie die vorhandenen) nach <code>data/music</code> legen und die Seite neu laden. Ein Level ohne festes Stück spielt eines aus dem Zufallspool.</p>
       </div>
+    </div>
+  </section>
+
+  <!-- 7 Story -->
+  <section class="area" id="area-story" hidden>
+    <div class="side">
+      <div class="side-head"><button id="stAdd" title="Ein neuer Eintrag">+ Neu</button><span class="grow"></span>
+        <button id="stUp" class="ghost" title="Früher: Einträge für denselben Moment sprechen in dieser Reihenfolge">↑</button>
+        <button id="stDown" class="ghost" title="Später">↓</button>
+        <button id="stDel" class="ghost" title="Eintrag löschen">✕</button></div>
+      <div class="side-list" id="stList"></div>
+    </div>
+    <div class="center"><div class="canvas-wrap" id="stWrap"><canvas id="stPreview"></canvas></div><p class="hint center-hint">Vorschau der gewählten Zeile. Im Spiel tippt sie sich, der Würfel bewegt sich in seiner Stimmung, eine Taste blättert weiter, und das Spiel steht so lange.</p></div>
+    <div class="insp">
+      <div class="panel">
+        <h3>Eintrag</h3>
+        <label class="field">Name<input id="stId" title="Der Spielstand merkt sich gehörte Einträge nach diesem Namen: ein neuer Name kommt wieder"></label>
+        <label class="field">Kommt, wenn der Würfel …<select id="stWhen"></select></label>
+        <label class="field">Level<select id="stLevel"></select></label>
+        <label class="field" id="stObjectBox">Gegenstand<select id="stObject"></select></label>
+        <p class="hint">Jeder Eintrag kommt einmal je Spielstand, „Fortschritt löschen“ bringt ihn zurück. Im Test kommt er bei jedem Start. Texte auf Englisch, höchstens 160 Zeichen je Zeile.</p>
+      </div>
+      <div class="panel">
+        <h3>Zeilen</h3>
+        <div id="stLines" class="shots"></div>
+        <button id="stLineAdd">+ Zeile</button>
+      </div>
+      <div class="panel"><button id="stPlay" class="primary" title="Das Level des Eintrags im Spiel starten (ohne Level: das erste Level)">▶ Im Spiel testen</button></div>
     </div>
   </section>
 </main>

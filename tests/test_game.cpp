@@ -105,6 +105,7 @@ TEST(game_goal_clears_the_level_and_moves_on)
         if (e.kind == GameEvent::Cleared)
         {
             CHECK_EQ(e.cleared.item, 1);
+            CHECK_EQ(e.cleared.level, std::string("Start"));  // the save keeps records by name
             CHECK_EQ(e.cleared.nextName, std::string("JumpMechanic"));
             CHECK(!e.cleared.finish);
         }
@@ -210,6 +211,32 @@ TEST(game_a_new_run_forgets_the_time_stop_ability)
     CHECK(RunUntilPlaying(g));
     g.MutableWorld().timeStopAble = true;
     g.Stop();
+    g.Start(GameMode::Challenge);
+    CHECK(!g.GetWorld().timeStopAble);
+}
+
+// The level selector and CONTINUE start a mode partway: what earlier levels of that mode hand out
+// (the time stop, collected in ANewHope) is there from the start, as if they had been played.
+TEST(game_starting_partway_brings_the_abilities_of_earlier_levels)
+{
+    Game g;
+    g.Init(Shipped(), 3);
+    CHECK(g.StartAt(GameMode::Challenge, "OhNoHesHot"));  // before the pickup
+    CHECK(!g.GetWorld().timeStopAble);
+    CHECK(g.StartAt(GameMode::Challenge, "ANewHope"));  // the level that hands it out
+    CHECK(!g.GetWorld().timeStopAble);
+    CHECK(g.StartAt(GameMode::Challenge, "ButWhatIfNo"));  // every level after it
+    CHECK(g.GetWorld().timeStopAble);
+    CHECK(g.StartAt(GameMode::Challenge, "AndThatsItFolks"));
+    CHECK(g.GetWorld().timeStopAble);
+    CHECK(g.StartAt(GameMode::Normal, "Run"));  // the normal mode hands out nothing
+    CHECK(!g.GetWorld().timeStopAble);
+    // A test run from the editor plays a level as its campaign does.
+    CHECK(g.StartAt(GameMode::Test, "ThePriestsAreComing"));
+    CHECK(g.GetWorld().timeStopAble);
+    CHECK(g.StartAt(GameMode::Test, "ANewHope"));
+    CHECK(!g.GetWorld().timeStopAble);
+    // From the start, nothing is handed out before its level.
     g.Start(GameMode::Challenge);
     CHECK(!g.GetWorld().timeStopAble);
 }
@@ -376,4 +403,107 @@ TEST(world_a_beam_between_two_portals_ends)
     w.Load(c, lv);
     for (int i = 0; i < 4; ++i) w.Apply(Input::Right);
     CHECK(true);  // returning at all is the check
+}
+
+// The look draws keys, switches and portals as objects of their own: it asks for their colour without
+// the blinking (a key's base, a switch's door colour), which the rules' colours keep for the plain look.
+TEST(game_base_colour_does_not_blink)
+{
+    Game g;
+    g.Init(Shipped(), 5);
+    g.StartAt(GameMode::Test, "Start");
+    CHECK(RunUntilPlaying(g));
+    const auto same = [](Rgb a, Rgb b) { return a.r == b.r && a.g == b.g && a.b == b.b; };
+    const Rgb key = g.BaseColor(Tile::KeyFirst);
+    CHECK(same(key, Rgb{0x32, 0x32, 0x32}));
+    bool blinked = false, steady = true;
+    for (int i = 0; i < 40; ++i)
+    {
+        g.Update(50);
+        blinked = blinked || !same(g.Color(Tile::KeyFirst), key);
+        steady = steady && same(g.BaseColor(Tile::KeyFirst), key);
+    }
+    CHECK(blinked);
+    CHECK(steady);
+    CHECK(same(g.BaseColor(Tile::SwitchFirst), Rgb{0x00, 0xFA, 0x32}));  // switch 80 opens door 85
+    CHECK(same(g.BaseColor(Tile::PortalFirst), Rgb{0x96, 0x00, 0x96}));
+    CHECK(same(g.BaseColor(Tile::Empty), g.Color(Tile::Empty)));
+}
+
+// A player killed while time stands still is not killed: the next move is taken back instead
+// (resetOnce in the original). A door closing on a waiting player does that outside any move, so the
+// take-back waits for the next one. It must not wait into a new level: there the first step counts.
+TEST(game_a_new_level_does_not_take_back_its_first_step)
+{
+    Game g;
+    g.Init(Shipped(), 5);
+    g.StartAt(GameMode::Test, "Start");
+    CHECK(RunUntilPlaying(g));
+    World& w = g.MutableWorld();
+    const PlayerUnit a = w.players[0];
+    CHECK(a.active);
+    // A waiting player in an open switch door two cells right of the switch.
+    PlayerUnit b;
+    b.x = a.x + 3;
+    b.y = a.y;
+    b.number = Tile::PlayerWaiting;
+    w.players.push_back(b);
+    w.Cell(0, b.y, b.x) = Tile::PlayerWaiting;
+    w.Cell(0, a.y, a.x + 1) = Tile::SwitchFirst;
+    w.buttons.push_back({a.x + 1, a.y, 0, Tile::SwitchFirst});
+    w.buttons.push_back({b.x, b.y, 0, Tile::SwitchDoorFirst});
+    w.lock[0] = false;
+    w.lockHandled[0] = false;
+    w.timeStopAble = true;
+    g.Key(GameKey::TimeStop);
+    CHECK(w.timeStop > 0);
+    g.Key(GameKey::Right);  // onto the switch
+    g.Key(GameKey::Left);   // off it
+    g.Key(GameKey::Left);   // the switch shows again: its door closes on the waiting player, a take-back waits
+
+    g.StartAt(GameMode::Test, "Start");
+    CHECK(RunUntilPlaying(g));
+    const int start = g.GetWorld().players[0].x;
+    g.Key(GameKey::Right);
+    CHECK_EQ(g.GetWorld().players[0].x, start + 1);
+}
+
+// A figure (an enemy of many cells) may step diagonally, as projectiles go: up-right takes it one to the
+// right and one up in one step, down-left back; blocked sideways it turns as with LEFT and RIGHT.
+TEST(world_a_figure_steps_diagonally)
+{
+    Content c;
+    TileDef t;
+    t.code = 0;
+    c.tiles.list.push_back(t);
+    c.tiles.byCode[0] = 0;
+    EnemyDef e;
+    e.name = "Diagonal";
+    e.code = -20;
+    e.canFly = true;
+    EnemyAnim an;
+    an.moves = {MoveKind::UpRight, MoveKind::DownLeft};
+    an.frames = {Grid{{41}}, Grid{{41}}};
+    e.anims.push_back(an);
+    e.mirrored = {an.frames};
+    c.enemies.push_back(e);
+    Level lv;
+    lv.name = "Slant";
+    Screen sc;
+    sc.grid = Grid(size_t(kGrid), std::vector<int>(size_t(kGrid), 0));
+    sc.grid[10][10] = -20;
+    sc.grid[20][2] = 1;
+    for (int x = 0; x < kGrid; ++x) sc.grid[21][x] = 40;
+    lv.screens.push_back(sc);
+    World w;
+    w.Load(c, lv);
+    CHECK_EQ(int(w.multis.size()), 1);
+    if (w.multis.empty()) return;
+    const int x0 = w.multis[0].x, y0 = w.multis[0].y;
+    w.Apply(Input::Right);
+    CHECK_EQ(w.multis[0].x, x0 + 1);
+    CHECK_EQ(w.multis[0].y, y0 - 1);
+    w.Apply(Input::Right);
+    CHECK_EQ(w.multis[0].x, x0);
+    CHECK_EQ(w.multis[0].y, y0);
 }

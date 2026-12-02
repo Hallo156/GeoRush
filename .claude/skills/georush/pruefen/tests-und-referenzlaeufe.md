@@ -30,4 +30,5 @@
 | `World`, `Rules.h` | `run_tests.ps1` (alle Referenzläufe), Debug-Build-Tests |
 | `Game`, `Palette`, `Texts` | `run_tests.ps1`, `run_harness.ps1` |
 | `Content` (Lader/Prüfung) | `run_tests.ps1`, `GeoRush.exe --check-data` auf `data/` |
+| `src/view` (Look) | `run_tests.ps1 -Filter look`, `run_harness.ps1` (LookChecks), Bilder ansehen |
 | `src/audio` | `run_tests.ps1 -Filter music`, einmal hören |

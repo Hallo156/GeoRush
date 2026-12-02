@@ -7,10 +7,10 @@ export const GRID = 24;
 export const KIND_LABEL = {
   leer: 'Leer', spieler: 'Spieler', ziel: 'Ziel', schluessel: 'Schlüssel', tuer: 'Türen', wand: 'Wände', gefahr: 'Gefahr',
   gegner: 'Läufer & Flieger', portal: 'Portale', schalter: 'Schalter', schalttuer: 'Schalttüren', geheim: 'Geheim',
-  spur: 'Spuren', deko: 'Deko', faehigkeit: 'Fähigkeit',
+  spur: 'Spuren', deko: 'Deko', faehigkeit: 'Fähigkeit', led: 'LED-Felder', laser: 'Laserschranken', schleuder: 'Schleudern',
 };
 export const KIND_ORDER = ['leer', 'wand', 'spieler', 'ziel', 'gefahr', 'gegner', 'schluessel', 'tuer', 'schalter', 'schalttuer',
-  'portal', 'geheim', 'faehigkeit', 'deko', 'spur'];
+  'led', 'laser', 'portal', 'schleuder', 'geheim', 'faehigkeit', 'deko', 'spur'];
 
 export const isAttack = (c) => c >= 2001 && c <= 2199;
 export const isEnemy = (c) => c <= -2;
@@ -55,7 +55,11 @@ export function look(code, timestop = false) {
   if (t) {
     let spec = t.color;
     if (timestop) spec = t.timestop !== undefined ? t.timestop : '#000000';
-    if (typeof spec === 'string') return { fill: spec, mark: t.kind === 'geheim' ? 'secret' : null };
+    if (typeof spec === 'string') {
+      if (t.kind === 'schleuder') return { fill: spec, mark: 'arrow', num: code };
+      if (code === 9997 || code === 9998) return { fill: spec, mark: 'secret', text: code === 9997 ? 'H' : 'W' };
+      return { fill: spec, mark: t.kind === 'geheim' ? 'secret' : null };
+    }
     switch (spec.effect) {
       case 'rainbow': return { fill: '#ff5050', mark: 'rainbow' };
       case 'rainbow2': return { fill: '#50a0ff', mark: 'rainbow' };
@@ -124,14 +128,22 @@ export function drawCell(ctx, code, x, y, size, timestop = false) {
     case 'button':
       ctx.fillStyle = 'rgba(255,255,255,.9)'; ctx.fillRect(x + size * 0.3, y + size * 0.3, size * 0.4, size * 0.4);
       break;
+    case 'arrow': {
+      // A launcher: an arrow its way (26 up, 27 right, 28 down, 29 left).
+      const turn = [-Math.PI / 2, 0, Math.PI / 2, Math.PI][L.num - 26] || 0;
+      ctx.translate(x + m, y + m); ctx.rotate(turn);
+      ctx.beginPath(); ctx.moveTo(-size * 0.3, 0); ctx.lineTo(size * 0.2, 0); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(size * 0.32, 0); ctx.lineTo(size * 0.08, -size * 0.2); ctx.lineTo(size * 0.08, size * 0.2); ctx.closePath(); ctx.fill();
+      break;
+    }
     case 'door':
     case 'enemy':
     case 'attack':
     case 'unknown':
     case 'secret': {
-      const text = L.mark === 'door' ? String(L.num) : L.mark === 'enemy' ? enemyShort(L.num, size) : L.mark === 'attack' ? '✶' : L.mark === 'secret' ? '?' : '!';
+      const text = L.mark === 'door' ? String(L.num) : L.mark === 'enemy' ? enemyShort(L.num, size) : L.mark === 'attack' ? '✶' : L.mark === 'secret' ? (L.text || '?') : '!';
       if (L.mark === 'enemy') { ctx.strokeStyle = '#e04040'; ctx.strokeRect(x + 1, y + 1, size - 2, size - 2); ctx.fillStyle = '#e04040'; }
-      if (L.mark === 'secret') ctx.fillStyle = '#9a6bff';
+      if (L.mark === 'secret') ctx.fillStyle = L.text ? c : '#9a6bff';
       ctx.font = `bold ${Math.floor(size * (text.length > 1 ? 0.42 : 0.55))}px system-ui, sans-serif`;
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.fillText(text, x + m, y + m + 1);

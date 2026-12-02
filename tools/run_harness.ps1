@@ -18,7 +18,7 @@ if (-not $NoBuild) {
         -Headers @('src\audio\*.h')
     $own = Invoke-Compile -Sources @((Join-Path $Root 'tools\render_frames.cpp'), (Join-Path $Root 'src\platform\Audio.cpp')) `
         -ObjDir 'build\obj\harness' -Flags "$FlagsO2 /DUNICODE /D_UNICODE" `
-        -Headers @('src\sim\*.h', 'src\audio\*.h', 'src\platform\*.h', 'src\platform\*.inl', 'src\platform\main.cpp')
+        -Headers @('src\sim\*.h', 'src\view\*.h', 'src\audio\*.h', 'src\platform\*.h', 'src\platform\*.inl', 'src\platform\main.cpp')
     Invoke-Link -Objects ($sim + $audio + $own) -Exe $exe `
         -Libs @('user32.lib', 'gdi32.lib', 'kernel32.lib', 'winmm.lib') -Flags '/SUBSYSTEM:CONSOLE /OPT:REF'
 }

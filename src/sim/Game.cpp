@@ -8,6 +8,39 @@
 namespace
 {
 Grid Blank(int value = 0) { return Grid(size_t(kGrid), std::vector<int>(size_t(kGrid), value)); }
+
+bool Holds(const Level* lv, int code)
+{
+    if (!lv) return false;
+    for (const Screen& s : lv->screens)
+        for (const auto& row : s.grid)
+            if (std::find(row.begin(), row.end(), code) != row.end()) return true;
+    return false;
+}
+
+// What a run brings into `list[index]` when it starts there: every ability an earlier level of
+// the list hands out (the time stop, 9999), as if those levels had been played.
+bool TimeStopBefore(const Content& c, const std::vector<std::string>& list, size_t index)
+{
+    for (size_t i = 0; i < index && i < list.size(); ++i)
+        if (Holds(c.FindLevel(list[i]), Tile::TimeStopPickup)) return true;
+    return false;
+}
+
+// Hovering (item 9997) and switching by hand (9998), at `list[index]`: from the start when no level of
+// the list holds the item (every level made before the items plays as it did), else once an earlier
+// level of the list has handed it out.
+bool AbleAt(const Content& c, const std::vector<std::string>& list, size_t index, int item)
+{
+    bool anywhere = false;
+    for (size_t i = 0; i < list.size(); ++i)
+        if (Holds(c.FindLevel(list[i]), item))
+        {
+            if (i < index) return true;
+            anywhere = true;
+        }
+    return !anywhere;
+}
 }  // namespace
 
 void Game::Init(const Content& content, uint64_t seed)
@@ -73,11 +106,25 @@ bool Game::StartAt(GameMode mode, const std::string& level)
     {
         testList_ = {level};
         ResetRun(GameMode::Test);
+        // A test run plays the level as its campaign does (the first mode that lists it).
+        for (const auto* order : {&content_->campaign.normal, &content_->campaign.challenge})
+        {
+            const auto at = std::find(order->begin(), order->end(), level);
+            if (at == order->end()) continue;
+            const size_t index = size_t(at - order->begin());
+            world_.timeStopAble = TimeStopBefore(*content_, *order, index);
+            world_.hoverAble = AbleAt(*content_, *order, index, Tile::HoverPickup);
+            world_.switchAble = AbleAt(*content_, *order, index, Tile::SwitchPickup);
+            break;
+        }
     }
     else
     {
         ResetRun(mode);
         index_ = int(it - list.begin());
+        world_.timeStopAble = TimeStopBefore(*content_, list, size_t(index_));
+        world_.hoverAble = AbleAt(*content_, list, size_t(index_), Tile::HoverPickup);
+        world_.switchAble = AbleAt(*content_, list, size_t(index_), Tile::SwitchPickup);
     }
     StartLevel();
     return true;
@@ -94,12 +141,16 @@ void Game::ResetRun(GameMode mode)
     w.timeStopAble = false;
     w.timeStop = -1000;
     w.hover = false;
+    w.hoverAble = AbleAt(*content_, List(mode), 0, Tile::HoverPickup);
+    w.switchAble = AbleAt(*content_, List(mode), 0, Tile::SwitchPickup);
     w.secretKey = false;
     w.deathAnimation = false;
     w.ResetLocks();
     deathsBefore_ = w.deaths;
     movesBefore_ = w.moveUnits;
     legacySwitch_ = 0;
+    storyRun_.clear();
+    storyQueue_.clear();
     palette_.Reset();
 }
 
@@ -113,6 +164,7 @@ const char* Game::PhaseName() const
     case Phase::NumberShow: return "number-show";
     case Phase::Reveal: return "reveal";
     case Phase::Playing: return "playing";
+    case Phase::Story: return "story";
     case Phase::Dying: return "dying";
     case Phase::Win: return "win";
     case Phase::Over: return "over";
@@ -123,6 +175,7 @@ const char* Game::PhaseName() const
 void Game::Stop()
 {
     phase_ = Phase::Idle;
+    storyQueue_.clear();
     shown_.clear();
     shownMulti_ = false;
 }
@@ -284,6 +337,7 @@ void Game::StartLevel()
         return;
     }
     World& w = world_;
+    w.ForgetPending();
     w.modeItem = index_;
     w.hover = false;
     w.deathAnimation = false;
@@ -307,12 +361,18 @@ void Game::StartLevel()
     shown_.clear();
     shownMulti_ = false;
     phase_ = Phase::Playing;
+    QueueStory(StoryWhen::Level);
 }
 
 // ---------------------------------------------------------------- play
 
 void Game::Key(GameKey key, int digit)
 {
+    if (phase_ == Phase::Story)
+    {
+        StoryKey();
+        return;
+    }
     if (phase_ != Phase::Playing) return;
     switch (key)
     {
@@ -340,7 +400,7 @@ void Game::Move(Input in)
         return;
     }
     if (in == Input::Up) ++legacySwitch_;
-    if (legacySwitch_ > 1)
+    if (legacySwitch_ > 1 && world_.switchAble)
     {
         if (in == Input::Right) ApplyInput(Input::RollBack);
         else if (in == Input::Left) ApplyInput(Input::RollForward);
@@ -372,6 +432,9 @@ void Game::AfterStep(const WorldSignals& s)
         mode_ = GameMode::Secret;
         index_ = 0;
         w.modeItem = 0;
+        // What the run has stays; what the secret levels never hand out is there from the start.
+        w.hoverAble = w.hoverAble || AbleAt(*content_, List(mode_), 0, Tile::HoverPickup);
+        w.switchAble = w.switchAble || AbleAt(*content_, List(mode_), 0, Tile::SwitchPickup);
         Push(GameEvent::MusicStop);
         const Level* loading = LevelAt(0);
         shown_ = {loading ? loading->screens[0].grid : Blank()};
@@ -400,6 +463,7 @@ void Game::AfterStep(const WorldSignals& s)
         LevelCleared& c = e.cleared;
         c.mode = mode_;
         c.item = index_;
+        c.level = w.level->name;
         c.deathsDuring = w.deaths - deathsBefore_;
         c.movesDuring = w.moveUnits - movesBefore_;
         c.totalCleared = cleared_;
@@ -418,6 +482,8 @@ void Game::AfterStep(const WorldSignals& s)
         finish_ = index_ >= last;
         BeginWipe(true);
     }
+    if (phase_ == Phase::Playing)
+        for (int code : s.picked) QueueStory(StoryWhen::Pickup, code);
 }
 
 // AnimationS.youDied: a square of death blocks grows from where the player died, on every screen.
@@ -444,6 +510,7 @@ void Game::DeathStep()
         shownMulti_ = false;
         gravityAcc_ = 0;
         phase_ = Phase::Playing;
+        QueueStory(StoryWhen::Death);
     }
 }
 
@@ -492,6 +559,91 @@ void Game::NumberPanel(const Grid& label, const Grid& digits)
 }
 
 // ---------------------------------------------------------------- time
+
+// ---------------------------------------------------------------- the story
+
+namespace
+{
+int Chars(const std::string& utf8)
+{
+    int n = 0;
+    for (unsigned char ch : utf8) n += (ch & 0xC0) != 0x80;
+    return n;
+}
+}  // namespace
+
+// Every entry for `when` here that has not spoken (this save, or this run in a test run) waits its turn,
+// in the order of story.json; while one speaks, play stands still.
+void Game::QueueStory(StoryWhen when, int object)
+{
+    if (!storyOn || !world_.level) return;
+    const bool test = mode_ == GameMode::Test;
+    for (const StoryEntry& e : content_->story)
+    {
+        if (e.when != when || e.lines.empty()) continue;
+        if (!e.level.empty() && e.level != world_.level->name) continue;
+        if (when == StoryWhen::Pickup && e.object != object) continue;
+        if (storyRun_.count(e.id) || (!test && storySeen_.count(e.id))) continue;
+        storyRun_.insert(e.id);
+        if (!test)
+        {
+            storySeen_.insert(e.id);
+            GameEvent ev;
+            ev.kind = GameEvent::Story;
+            ev.story = e.id;
+            events_.push_back(ev);
+        }
+        storyQueue_.push_back(&e);
+    }
+    if (!storyQueue_.empty() && phase_ == Phase::Playing)
+    {
+        phase_ = Phase::Story;
+        storyLine_ = 0;
+        storyMs_ = 0;
+    }
+}
+
+// A key while the story speaks: nothing in a line's first moments, then the rest of the line at once,
+// then the next line; after the last one play goes on.
+void Game::StoryKey()
+{
+    if (storyQueue_.empty() || storyMs_ < kStoryGuardMs) return;
+    const StoryEntry& e = *storyQueue_.front();
+    const double full = double(Chars(e.lines[storyLine_].text)) * kStoryCharMs;
+    if (storyMs_ < full)
+    {
+        storyMs_ = full;
+        return;
+    }
+    storyMs_ = 0;
+    if (++storyLine_ < e.lines.size()) return;
+    storyQueue_.erase(storyQueue_.begin());
+    storyLine_ = 0;
+    if (storyQueue_.empty())
+    {
+        phase_ = Phase::Playing;
+        gravityAcc_ = 0;
+    }
+}
+
+StoryNow Game::CurrentStory() const
+{
+    StoryNow n;
+    if (phase_ != Phase::Story || storyQueue_.empty()) return n;
+    const StoryEntry& e = *storyQueue_.front();
+    const StoryLine& l = e.lines[storyLine_];
+    n.on = true;
+    n.id = e.id;
+    n.mood = l.mood;
+    n.text = l.text;
+    n.ms = storyMs_;
+    const int chars = Chars(l.text);
+    n.typed = std::min(chars, int(storyMs_ / kStoryCharMs));
+    n.done = n.typed >= chars;
+    for (const PlayerUnit& p : world_.players)
+        if (p.active) n.window = world_.multi ? p.z : 0;
+    return n;
+}
 
 void Game::Update(double ms)
 {
@@ -556,6 +708,9 @@ void Game::Update(double ms)
             Move(Input::Down);
         }
         break;
+    case Phase::Story:
+        storyMs_ += ms;  // only the line types itself: gravity, enemies and the time stop wait
+        break;
     case Phase::Dying:
         while (phase_ == Phase::Dying && phaseAcc_ >= kDeathStepMs)
         {
@@ -582,7 +737,7 @@ GameView Game::View() const
     GameView v;
     if (phase_ == Phase::Idle || phase_ == Phase::Over) return v;
     std::vector<std::pair<int, int>> units;
-    if (phase_ == Phase::Playing)
+    if (phase_ == Phase::Playing || phase_ == Phase::Story)
     {
         for (const Grid& g : world_.maps) v.grids.push_back(&g);
         for (const Screen& s : world_.level->screens) units.push_back({s.x, s.y});
@@ -619,6 +774,23 @@ GameView Game::View() const
     else if (w.timeStop > 0) t = "TimeRush: " + std::to_string(w.timeStop);
     v.title = t;
     return v;
+}
+
+Rgb Game::BaseColor(int code) const
+{
+    const TileDef* td = content_->tiles.Find(code);
+    if (!td) return Color(code);
+    switch (td->color.effect)
+    {
+    case ColorEffect::Key:
+    case ColorEffect::Portal: return td->color.base;
+    case ColorEffect::Button:
+    {
+        const TileDef* door = content_->tiles.Find(td->color.door);
+        return door ? door->color.base : Color(code);
+    }
+    default: return Color(code);
+    }
 }
 
 Rgb Game::Color(int code) const

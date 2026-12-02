@@ -26,13 +26,15 @@ Geschichte. Diese Datei ändert sich nur, wenn sich eine Regel oder ein Befehl �
 
 - `src/sim/` — reine, deterministische Spielregeln, **kein `<windows.h>`**: `Json`, `Content` (Laden +
   Prüfen), `JavaRandom`, `World` (Regeln, Port von FieldGen & Co.), `Game` (Ablauf: Übergänge, Tod, Sieg,
-  Geheim-Modus), `Palette`, `Texts`, `Rules.h` (Tile-Codes).
+  Geheim-Modus), `Save` (Spielstand, Levelauswahl-Regel), `Palette`, `Texts`, `Rules.h` (Tile-Codes).
 - `src/audio/` — `Music` (WAV-Leser, Schleife, Lautstärke, Vorspulen), ohne Windows.
+- `src/view/` — `Look` (der Look der Spielfenster, ohne Windows): `Animator` sieht das Spiel je Bild und
+  liefert `FrameLook` (Zellen mit Übergang, Figuren, Effekte, Rückwand); die festen Look-Zahlen in `Look::`.
 - `src/platform/` — `main.cpp` mit `menu_ui.inl`, `game_windows.inl`, `autopilot.inl` als EINE
   Übersetzungseinheit (nie ein `.inl` allein kompilieren, nie umordnen); `Audio.cpp` (waveOut),
   `georush.rc`, `version.h`. `tools/render_frames.cpp` bindet `main.cpp` mit `GEORUSH_HEADLESS` ein.
 - `data/` — alle Inhalte als Text: `levels/`, `enemies/`, `attacks.json`, `tiles.json`, `campaign.json`,
-  `screens.json`, dazu `music/`, `font/`, `img/`.
+  `screens.json`, `story.json`, dazu `music/`, `font/`, `img/`.
 - `tests/` — `Test.h`, `test_*.cpp`, `golden/` (Java-Referenzläufe), `fixtures/`, `baseline/` (Bild-Hashes,
   versioniert). `tools/` — Build-, Prüf- und Paketskripte. `editor/` — Levelwerk. `build/` ist reine Ausgabe.
 - VS2022 liegt unter `H:\Program Files\Microsoft Visual Studio\2022\Community`; `GeoRush.sln` (Debug · Dev ·
@@ -46,7 +48,7 @@ Geschichte. Diese Datei ändert sich nur, wenn sich eine Regel oder ein Befehl �
 | Geändert | Während der Arbeit | Am Ende |
 |---|---|---|
 | Regeln, Lader, Musik, Texte (`src/sim`, `src/audio`, `tests`) | `run_tests.ps1 -Filter <text>` | `verify.ps1 -Auto` |
-| etwas Gezeichnetes (`src/platform`, `render_frames.cpp`) | `build.ps1`, `run_harness.ps1`, Bilder in `build\harness` ANSEHEN | `verify.ps1 -Auto`, jedes gemeldete Bild ansehen |
+| etwas Gezeichnetes (`src/view`, `src/platform`, `render_frames.cpp`) | `run_tests.ps1 -Filter look`, `build.ps1`, `run_harness.ps1`, Bilder in `build\harness` ANSEHEN | `verify.ps1 -Auto`, jedes gemeldete Bild ansehen |
 | Inhalte (`data/`) | Levelwerk (`editor.ps1`) — prüft beim Speichern | `verify.ps1 -Auto` |
 | Editor (`editor/`) | `python -m unittest discover -s editor/tests -p "*.py"` | `verify.ps1 -Auto`, im Browser durchklicken |
 | Java-Referenz (`legacy/`, `tools/legacy-trace`) | `java_traces.ps1 -Check` | `verify.ps1 -Legacy` |
@@ -54,14 +56,17 @@ Geschichte. Diese Datei ändert sich nur, wenn sich eine Regel oder ein Befehl �
 
 - `GeoRush.exe --check-data` gibt die Befunde als JSON aus; `--play <Level> --mode test` startet ein Level;
   `--autopilot --out <dir>` spielt alle Modi selbst durch (öffnet echte Fenster) und schreibt Bericht + Bilder.
+- Der Spielstand liegt in `Gespeicherte Spiele\PorismDIMs Studios\GeoRush\save.json` und gehört DEV: beim
+  Ausprobieren `--save build\probe\save.json` (oder `--no-save`) übergeben; Harness und Autopilot schreiben nie.
 - Nach einer Aufgabe: `clean.ps1` zeigt, was weg kann; `clean.ps1 -All -Go` löscht es.
 - Spielgefühl und Balance beurteilt DEV beim Spielen; kein Werkzeug misst sie.
 
 ## MUSS-Regeln
 
-1. `src/sim` und `src/audio` bleiben ohne `<windows.h>` und ohne Uhrzeit/Threads: Zeit kommt über
-   `Game::Update(ms)`, Eingaben über `Game::Key`. Ein Thread, eine Wahrheit.
-2. **Codes sind Vertrag.** Tile-Codes (0–99, 660–662, 999–1003, 2201/2202, 9999), Gegner-Codes (≤ −2) und
+1. `src/sim`, `src/view` und `src/audio` bleiben ohne `<windows.h>` und ohne Uhrzeit/Threads: Zeit kommt
+   über `Game::Update(ms)` und `Animator::Observe(game, ms)`, Eingaben über `Game::Key`. Ein Thread, eine
+   Wahrheit; die Regeln lesen nie etwas aus `src/view`.
+2. **Codes sind Vertrag.** Tile-Codes (0–99, 660–662, 999–1003, 2201/2202, 9997–9999), Gegner-Codes (≤ −2) und
    Angriffs-Codes (2001–2199) werden nie umnummeriert.
 3. Inhalte nur im kanonischen Format (`editor/georush_data.py`: `dumps`) schreiben — über Levelwerk, seine
    API oder `georush_data.save`, nie von Hand umformatiert. JSON-Dateien sind UTF-8 ohne BOM mit LF.
@@ -71,3 +76,5 @@ Geschichte. Diese Datei ändert sich nur, wenn sich eine Regel oder ein Befehl �
 6. Keine Warnung: gebaut wird mit `/W3 /WX`.
 7. `legacy/java` ist Referenz, wird nicht gebaut und nicht geändert.
 8. Commit und Push nur auf DEVs ausdrückliches Wort.
+9. **Tiefe stimmt.** Was in die Tiefe ragt, liegt hinter den Fronten der Blöcke; eine Wand daneben verdeckt
+   es. Neues mit Tiefe kommt in `DrawLook` vor die Fronten und in die `look:`-Prüfung „Depth“ (Skill R19).

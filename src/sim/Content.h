@@ -55,6 +55,8 @@ enum class MoveKind
 };
 const char* MoveName(MoveKind m);
 bool MoveFromName(const std::string& s, MoveKind& out);
+// A move a figure (an enemy of many cells) can take: every one but the projectiles' own.
+bool IsEnemyMove(MoveKind m);
 
 struct Screen
 {
@@ -122,6 +124,32 @@ struct Screens
     Grid digitsSmall[10];                 // 5 x 5: counts on the win screen
 };
 
+// The story (data/story.json, DEV): what the player's cube says in a bubble. An entry speaks when its
+// level starts, when its item is picked up or at a death, line by line, each in a mood that shows in
+// how the cube looks; every entry once per save.
+enum class Mood : uint8_t { Normal, Elan, Plot, Ask };
+enum class StoryWhen { Level, Pickup, Death };
+
+struct StoryLine
+{
+    Mood mood = Mood::Normal;
+    std::string text;
+};
+
+struct StoryEntry
+{
+    std::string id;
+    StoryWhen when = StoryWhen::Level;
+    std::string level;  // Level: where it speaks; Pickup and Death: only there (empty: anywhere)
+    int object = 0;     // Pickup: the item's code
+    std::vector<StoryLine> lines;
+};
+
+constexpr size_t kStoryLineMax = 160;  // characters of one line: the bubble holds about three rows
+
+// What a pickup entry may name: the keys, the secret key, the time stop, the hover and the switch item.
+bool IsStoryItem(int code);
+
 struct Finding
 {
     enum Severity { Error, Warning };
@@ -138,6 +166,7 @@ struct Content
     std::map<std::string, Level> levels;
     std::vector<EnemyDef> enemies;
     std::vector<AttackDef> attacks;
+    std::vector<StoryEntry> story;
     Campaign campaign;
     Screens screens;
 
@@ -149,6 +178,13 @@ struct Content
 // Reads every content file under `dir` (the data folder). Returns false when an error was found;
 // warnings alone do not fail. Every finding goes to `findings`.
 bool LoadContent(const std::string& dir, Content& content, std::vector<Finding>& findings);
+
+// The checks of one level (LoadContent runs them for every level). `isLoading`: the loading screen,
+// which needs no player and no goal.
+void CheckLevel(const Content& content, const Level& level, bool isLoading, std::vector<Finding>& findings);
+
+// Reads the text of story.json into content.story and checks it (levels must be loaded already).
+void LoadStoryText(const std::string& text, Content& content, std::vector<Finding>& findings);
 
 // The findings as one JSON document (for GeoRush.exe --check-data and the editor).
 std::string FindingsJson(const std::vector<Finding>& findings);

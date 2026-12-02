@@ -17,6 +17,18 @@ Bedienung und API stehen in `editor/README.md`. Hier das Warum.
 - **Striche in Reihe:** Änderungen gehen nacheinander hinaus (`api.js` → Warteschlange); die Werkzeuge
   rechnen mit dem sichtbaren Stand inklusive noch unterwegs befindlicher Striche — sonst ginge ein schnell
   folgendes Füllen gegen einen veralteten Stand.
+- **Moveset folgt dem Spiel:** welche Schritte ein Gegner gehen kann, sagt die Prüfung (`enemy_moves`); die
+  Seite gibt ihnen nur Zeichen und Worte. Die Abläufe aller Figuren (ihre Schrittfolgen, jede einmal) lassen
+  sich in eine Animation setzen oder zu einer neuen machen.
+- **Schritte und Bilder bleiben passend:** jeder Schritt außer `Frozen`/`Stop` zeigt das nächste Bild.
+  Einsetzen legt darum Kopien des Bildes an dieser Stelle dazu, Entfernen nimmt solche Kopien (ein Bild wie
+  das vor ihm, das letzte wie das erste) wieder weg — nie ein gemaltes Bild; bleibt eins zu viel, meldet
+  es die Prüfung. Ein Spiegelbild (`mirror_of`) hat die Bilder seiner Quelle: dort gehen nur Änderungen,
+  die keine Bilder mehr oder weniger brauchen.
+- **Story:** ein Bereich (7) mit den Einträgen in Dateireihenfolge (↑/↓ ordnet, denn Einträge für
+  denselben Moment sprechen in dieser Reihenfolge), Auslöser, Level, Gegenstand und Zeilen mit Stimmung und
+  Zeichenzähler; die Vorschau zeichnet Blase und Würfel ungefähr wie das Spiel. Ob ein Eintrag passt, sagt
+  die Prüfung des Spiels; „Im Spiel testen" startet sein Level im Testlauf, wo die Story jedes Mal kommt.
 - **Aussehen:** Farbvariablen wie Rigwerk (dunkel Standard, hell per `data-theme`), Bereichsleiste mit
-  Status-Punkt und Einzeiler, Tasten 1–6. Die Kacheln zeigen die Spielfarben plus eine kleine Marke für
+  Status-Punkt und Einzeiler, Tasten 1–7. Die Kacheln zeigen die Spielfarben plus eine kleine Marke für
   Bewegtes (Regenbogen-Ziel, Schlüssel, Portale, Schalter, Schalttür-Nummer, Gegner-Kürzel, Angriffe).

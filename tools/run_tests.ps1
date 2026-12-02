@@ -9,7 +9,7 @@ $sim = Get-SimObjects
 $audio = Invoke-Compile -Sources (Get-Sources 'src\audio\*.cpp') -ObjDir 'build\obj\audio' -Flags $FlagsO2 `
     -Headers @('src\audio\*.h')
 $tests = Invoke-Compile -Sources (Get-Sources 'tests\*.cpp') -ObjDir 'build\obj\tests' -Flags $FlagsO2 `
-    -Headers @('src\sim\*.h', 'src\audio\*.h', 'tests\*.h')
+    -Headers @('src\sim\*.h', 'src\view\*.h', 'src\audio\*.h', 'tests\*.h')
 $exe = 'build\tests\GeoRush.Tests.exe'
 Invoke-Link -Objects ($sim + $audio + $tests) -Exe $exe
 

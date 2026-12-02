@@ -10,6 +10,7 @@
 //   GeoRush.exe --play LEVEL [--mode M]           start straight in a level (M: normal, challenge, secret, test)
 //   GeoRush.exe --legacy                          start with the legacy controls
 //   GeoRush.exe --autopilot [--out DIR]           play every mode by itself and write a report and pictures
+//   GeoRush.exe --save FILE | --no-save           another save file, or none (default: Saved Games, see below)
 #include "Audio.h"
 #include "Surface.h"
 #include "resource.h"
@@ -18,14 +19,18 @@
 #include "sim/Content.h"
 #include "sim/Game.h"
 #include "sim/Rules.h"
+#include "sim/Save.h"
 #include "sim/Texts.h"
+#include "view/Look.h"
 
 #include <mmsystem.h>
 #include <psapi.h>
 
 #include <algorithm>
 #include <cstdio>
+#include <cstring>
 #include <filesystem>
+#include <map>
 #include <string>
 #include <vector>
 
@@ -41,6 +46,8 @@ std::wstring g_dataDir;
 HINSTANCE g_inst = nullptr;
 bool g_quit = false;
 JavaRandom g_menuRng(1);
+Animator g_look;          // what the game windows show between two game states (src/view)
+double g_lookClock = 0;   // its time in milliseconds: the game's time, never the wall clock
 
 std::wstring Widen(const std::string& s)
 {
@@ -100,6 +107,78 @@ uint32_t Pack(Rgb c) { return Surface::Pack(c.r, c.g, c.b); }
 
 void StopGame();
 void HandleEvents();
+
+// ---------------------------------------------------------------- the save
+// Saved Games\PorismDIMs Studios\GeoRush\save.json, beside ProjektZ's own folder in the studio's.
+// SHGetKnownFolderPath is reached through LoadLibrary, so the exe still imports only user32, gdi32,
+// kernel32 and winmm. The file is written as save.json.tmp and renamed, so on disk it is the old save
+// or the new one; a save that does not read is kept as save.json.bak before a fresh one replaces it.
+const wchar_t* const kStudioName = L"PorismDIMs Studios";
+const wchar_t* const kGameFolder = L"GeoRush";
+SaveState g_save;
+#ifdef GEORUSH_HEADLESS
+bool g_saveOff = true;  // the harness never reads or writes the player's save
+#else
+bool g_saveOff = false;
+#endif
+bool g_saveUnreadable = false;  // the menu says so once
+std::wstring g_savePath;
+
+std::wstring SavedGamesDir()
+{
+    typedef HRESULT(WINAPI * GetPath)(const GUID&, DWORD, HANDLE, PWSTR*);
+    typedef void(WINAPI * FreeMem)(LPVOID);
+    static const GUID kSavedGames = {0x4C5C32FF, 0xBB9D, 0x43B0, {0xB5, 0xB4, 0x2D, 0x72, 0xE5, 0x4E, 0xAA, 0xA4}};
+    std::wstring out;
+    HMODULE sh = LoadLibraryW(L"shell32.dll"), ole = LoadLibraryW(L"ole32.dll");
+    if (sh && ole)
+    {
+        GetPath get = reinterpret_cast<GetPath>(reinterpret_cast<void*>(GetProcAddress(sh, "SHGetKnownFolderPath")));
+        FreeMem fre = reinterpret_cast<FreeMem>(reinterpret_cast<void*>(GetProcAddress(ole, "CoTaskMemFree")));
+        PWSTR p = nullptr;
+        const DWORD kCreate = 0x00008000;  // KF_FLAG_CREATE: a fresh profile may not have the folder yet
+        if (get && fre && get(kSavedGames, kCreate, nullptr, &p) == S_OK && p)
+        {
+            out = p;
+            fre(p);
+        }
+    }
+    if (ole) FreeLibrary(ole);
+    if (sh) FreeLibrary(sh);
+    if (out.empty())  // per user and machine, never beside the exe (not writable under Program Files)
+        if (const wchar_t* local = _wgetenv(L"LOCALAPPDATA")) out = local;
+    return out;
+}
+
+std::wstring DefaultSavePath()
+{
+    const std::wstring dir = SavedGamesDir();
+    if (dir.empty()) return std::wstring();
+    return (fs::path(dir) / kStudioName / kGameFolder / L"save.json").wstring();
+}
+
+void LoadSave()
+{
+    if (g_saveOff || g_savePath.empty()) return;
+    FILE* f = _wfopen(g_savePath.c_str(), L"rb");
+    if (!f) return;  // no save yet: a fresh start
+    std::string text;
+    char buf[4096];
+    size_t got;
+    while (text.size() < (1u << 22) && (got = std::fread(buf, 1, sizeof buf, f)) > 0) text.append(buf, got);
+    std::fclose(f);
+    SaveState s;
+    std::string error;
+    if (DecodeSave(text, s, error))
+    {
+        g_save = s;
+        return;
+    }
+    CopyFileW(g_savePath.c_str(), (g_savePath + L".bak").c_str(), FALSE);
+    g_saveUnreadable = true;
+}
+
+void WriteSave();  // after the menu, which owns the settings it writes
 }  // namespace
 
 #include "menu_ui.inl"
@@ -118,8 +197,16 @@ void HandleEvents()
         case GameEvent::MusicPlay: Audio::Play((fs::path(g_dataDir) / L"music" / Widen(e.file)).wstring()); break;
         case GameEvent::MusicStop: Audio::Stop(); break;
         case GameEvent::MusicSkip: Audio::SkipForward(1.0); break;
-        case GameEvent::Cleared: MenuLevelCleared(e.cleared); break;
+        case GameEvent::Cleared:
+            RecordCleared(g_save, e.cleared);
+            WriteSave();
+            MenuLevelCleared(e.cleared);
+            break;
         case GameEvent::GameOver: StopGame(); break;
+        case GameEvent::Story:  // heard once per save
+            g_save.story.insert(e.story);
+            WriteSave();
+            break;
         }
     }
 }
@@ -145,8 +232,8 @@ void PrintOut(const std::string& text)
 
 struct Args
 {
-    std::wstring data, play, mode = L"normal", out;
-    bool check = false, autopilot = false, legacy = false;
+    std::wstring data, play, mode = L"normal", out, save;
+    bool check = false, autopilot = false, legacy = false, noSave = false;
 };
 
 Args ParseArgs()
@@ -165,6 +252,8 @@ Args ParseArgs()
         else if (s == L"--autopilot") a.autopilot = true;
         else if (s == L"--out") a.out = next();
         else if (s == L"--legacy") a.legacy = true;
+        else if (s == L"--save") a.save = next();
+        else if (s == L"--no-save") a.noSave = true;
     }
     return a;
 }
@@ -220,7 +309,14 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, LPWSTR, int)
     QueryPerformanceCounter(&last);
     g_game.Init(g_content, uint64_t(last.QuadPart));
     g_menuRng.SetSeed(last.QuadPart ^ 0x5DEECE66DLL);
-    g_game.legacy = args.legacy;
+    // The autopilot plays on a stand of its own: nothing it does may reach the player's save.
+    g_saveOff = args.noSave || args.autopilot;
+    g_savePath = args.save.empty() ? DefaultSavePath() : fs::absolute(args.save).wstring();
+    LoadSave();
+    g_menu.volume = float(g_save.volume);
+    g_game.legacy = args.legacy || g_save.legacy;
+    g_game.storyOn = !args.autopilot;  // the autopilot plays on without reading
+    g_game.SetStorySeen(g_save.story);
     LoadMenuFont();
 
     Audio::Init();
@@ -242,6 +338,9 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, LPWSTR, int)
         if (g_game.StartAt(ModeFromArg(args.mode), Narrow(args.play))) MenuGameStarted(Narrow(args.play));
     }
 
+    if (g_saveUnreadable)
+        MenuAppend("\nYour save could not be read. A copy is kept as save.json.bak; a new one starts now.\n");
+
     while (!g_quit)
     {
         MSG msg;
@@ -261,6 +360,8 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, LPWSTR, int)
         {
             g_game.Update(ms);
             HandleEvents();
+            g_lookClock += ms;
+            g_look.Observe(g_game, g_lookClock);
             SyncGameWindows();
             MenuTick(ms);
             FrameSleep(next, freq);
@@ -269,12 +370,33 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, LPWSTR, int)
         {
             if (!GameWindowsEmpty()) DestroyGameWindows();
             MenuTick(ms);
-            MsgWaitForMultipleObjects(0, nullptr, FALSE, 100, QS_ALLINPUT);
+            MsgWaitForMultipleObjects(0, nullptr, FALSE, 15, QS_ALLINPUT);  // the menu moves: ticked often enough
         }
     }
     DestroyGameWindows();
+    WriteSave();
     Audio::Shutdown();
     timeEndPeriod(1);
     return 0;
 }
 #endif
+
+namespace
+{
+// The settings live in the menu and the game; the save takes them along every time it is written.
+void WriteSave()
+{
+    if (g_saveOff || g_savePath.empty()) return;
+    g_save.volume = int(g_menu.volume + 0.5f);
+    g_save.legacy = g_game.legacy;
+    std::error_code ec;
+    fs::create_directories(fs::path(g_savePath).parent_path(), ec);
+    const std::wstring tmp = g_savePath + L".tmp";
+    FILE* f = _wfopen(tmp.c_str(), L"wb");
+    if (!f) return;
+    const std::string text = EncodeSave(g_save);
+    const bool ok = std::fwrite(text.data(), 1, text.size(), f) == text.size();
+    if (std::fclose(f) != 0 || !ok) return;
+    MoveFileExW(tmp.c_str(), g_savePath.c_str(), MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH);
+}
+}  // namespace

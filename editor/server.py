@@ -38,7 +38,7 @@ import georush_data as gd  # noqa: E402
 
 GRID = gd.GRID
 NAME_RE = re.compile(r"^[A-Za-z0-9_\-]{1,64}$")
-SINGLE = {"attacks": "attacks.json", "tiles": "tiles.json", "campaign": "campaign.json", "screens": "screens.json"}
+SINGLE = {"attacks": "attacks.json", "tiles": "tiles.json", "campaign": "campaign.json", "screens": "screens.json", "story": "story.json"}
 FOLDER = {"level": "levels", "enemy": "enemies"}
 MODES = ("normal", "challenge", "secret")
 PLAY_MODES = ("test", "normal", "challenge", "secret")

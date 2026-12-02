@@ -1,4 +1,4 @@
-// Levelwerk's page: the top bar, the six areas (keys 1 to 6) with a status dot and a one-line summary
+// Levelwerk's page: the top bar, the seven areas (keys 1 to 7) with a status dot and a one-line summary
 // each, the findings of the game's check, undo and redo, and play.
 import { S, load, onChange, play, quit, redo, undo, runCheck } from './api.js';
 import { el } from './colors.js';
@@ -9,9 +9,10 @@ import * as enemies from './enemies.js';
 import * as attacks from './attacks.js';
 import * as tiles from './tiles.js';
 import * as music from './music.js';
+import * as story from './story.js';
 
 const $ = (id) => document.getElementById(id);
-const AREAS = [levels, campaign, enemies, attacks, tiles, music];
+const AREAS = [levels, campaign, enemies, attacks, tiles, music, story];
 let active = null;
 const mounted = new Set();
 
@@ -48,8 +49,8 @@ function open(area, payload) {
   renderAreas();
   if (payload && area.show) area.show(payload); else area.render();
   $('statusKeys').textContent = area === levels || area === enemies
-    ? 'B Stift · R Rechteck · F Füllen · I Pipette · E Radierer · Strg+Z/Y · 1–6 Bereiche'
-    : 'Strg+Z/Y Rückgängig/Wiederholen · 1–6 Bereiche';
+    ? 'B Stift · R Rechteck · F Füllen · I Pipette · E Radierer · Strg+Z/Y · 1–7 Bereiche'
+    : 'Strg+Z/Y Rückgängig/Wiederholen · 1–7 Bereiche';
 }
 nav.top = () => renderTop();
 nav.goto = (areaId, payload) => { const a = AREAS.find((x) => x.id === areaId); if (a) open(a, payload); };
@@ -123,7 +124,7 @@ function keys(e) {
   if (e.ctrlKey && !e.altKey && (e.key === 'y' || e.key === 'Y') && !typing(e)) { e.preventDefault(); redo(); return; }
   if (e.ctrlKey && e.key === 'Enter') { e.preventDefault(); if (levels.current()) play(levels.current(), $('playMode').value); return; }
   if (typing(e) || e.ctrlKey || e.altKey || e.metaKey || document.querySelector('dialog[open]')) return;
-  if (/^[1-6]$/.test(e.key)) { open(AREAS[Number(e.key) - 1]); e.preventDefault(); return; }
+  if (/^[1-7]$/.test(e.key)) { open(AREAS[Number(e.key) - 1]); e.preventDefault(); return; }
   if (e.key === 'Escape') { $('findings').hidden = true; return; }
   if (active && active.key && active.key(e)) e.preventDefault();
 }

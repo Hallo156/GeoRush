@@ -29,13 +29,48 @@ Jeder Seitwärtsschritt spult die Musik 1 s vor (am Ende von vorn).
   öffnet seine Schalttür, solange etwas auf ihm steht; ein Gegner mit `shutdown_lock` steht dann still.
 - **Gegner:** Läufer und Flieger (10/11, 15/16) und Mehrfeld-Gegner aus `enemies/` mit Animationen und
   Angriffsfeldern. Berührung mit Rot (Gegner, Todesblock, Strahl, Angriff) tötet — außer im Ziel.
+- **Schräge Schritte eines Mehrfeld-Gegners** (`UPLEFT` …, neu gegenüber dem Original, wo nur Geschosse
+  schräg gingen): erst seitwärts (an einer Wand dreht er um wie bei `LEFT`/`RIGHT`), dann hoch oder runter;
+  ein schräger Schritt nach oben zählt wie `UP` als Sprung (im nächsten Takt fällt er nicht).
 - **Zeitstopp (9999):** einsammeln, dann F: die Welt steht eine Weile, Strahlen werden fest, die Farben
   wechseln auf ihre Zeitstopp-Farben.
-- **Geheim-Modus:** ein Geheimtor (660) im normalen Modus führt in die Geheim-Levels; dort beendet ein Tod
+- **LED-Felder (21–25, leuchtend 90–94) und Laserschranken (70–74)** (DEV): ein Spieler darauf lässt das
+  Feld leuchten; leuchten alle einer Gruppe, verschwinden die Schranken dieser Gruppe auf allen Fenstern; ein
+  Tod bringt beides zurück. Sie werden jeden Takt neu gezeichnet wie Portale, damit Spuren sie nicht verdecken.
+- **Hover-Item (9997) und Wechsel-Item (9998)** (DEV, nicht im Original): Schweben (Umschalt) und Wechseln
+  von Hand (1–9, C/X, Legacy: Doppelsprung + Rad) gibt es erst, wenn das Item eingesammelt ist; dann für
+  den Lauf, wie den Zeitstopp. Liegt das Item in keinem Level eines Modus, gibt es die Fähigkeit dort von
+  Anfang an — darum spielen alle Levels ohne diese Items wie vorher und die Referenzläufe bleiben gleich
+  (`World::hoverAble`/`switchAble` zählen im `StateHash` nur, solange gesperrt). Erreicht eine Figur das
+  Ziel, geht die Steuerung auch ohne Wechsel-Item an die nächste.
+- **Schleuder (26 hoch, 27 rechts, 28 runter, 29 links)** (DEV): wer ihre Zelle betritt (laufen, springen,
+  fallen), fliegt im selben Takt in ihre Richtung bis vor die nächste Wand, einen anderen Spieler oder den
+  Fensterrand, wie sehr schnelles Laufen: Unterwegs wird eingesammelt, Rot tötet, das Ziel beendet den Flug,
+  ein Portal schickt ihn vom Partner aus weiter, eine andere Schleuder lenkt um. Ein laufender Sprung endet;
+  danach wirkt die Schwerkraft. Schleudern bleiben liegen (jeden Takt neu gezeichnet wie LED-Felder); Läufer
+  und Geschosse kommen nicht hinein. Zwei, die sich gegenseitig zurückschicken, geben nach 4 × 24 × 24 Zellen auf.
+- **Story** (DEV, `data/story.json`): ein Eintrag spricht, wenn sein Level beginnt, sein Gegenstand
+  aufgehoben wird oder der Würfel stirbt (überall oder in einem Level), Zeile für Zeile, je Zeile in einer
+  Stimmung. Solange er spricht, steht das Spiel (Phase `story`: keine Schwerkraft, keine Gegner, der
+  Zeitstopp läuft nicht ab); eine Taste tippt die Zeile fertig, dann blättert sie weiter; Tasten in den
+  ersten 250 ms einer Zeile zählen nicht (ein gehaltener Schritt überspringt nichts). Jeder Eintrag kommt
+  einmal je Spielstand (`save.json` → `story`, „Fortschritt löschen" bringt ihn zurück); im Testlauf aus
+  Levelwerk einmal je Lauf und ohne Merken. Nur das Spiel schaltet die Story ein (`Game::storyOn`); Tests,
+  Harness und Autopilot spielen ohne.
+- **Geheim-Modus:** ein Geheimtor (660) außerhalb des Geheim-Modus (ThePriestsAreComing) führt in die Geheim-Levels; dort beendet ein Tod
   den Lauf, das Menü verwürfelt seine Texte, das letzte Level zeigt den Titel in der Schrift „His toung"
   und verabschiedet sich am Ende mit einem Text in Binärschrift.
 - **Tod** setzt das Level zurück (Türen und Schalter mit). Im Geheim-Modus beendet er den Lauf, im letzten
   Geheim-Level sogar ein Treffer während des Zeitstopps.
+
+## Fortschritt und Levelauswahl
+
+- Ein Level der Levelauswahl ist offen, wenn es das erste seines Modus ist oder das davor geschafft ist;
+  die Geheim-Levels stehen nie darin (`LevelOpen`). CONTINUE startet beim ersten offenen, noch nicht
+  geschafften Level, sind alle geschafft, von vorn (`ContinueIndex`). Test-Läufe aus dem Editor zählen nicht.
+- Wer mitten im Modus einsteigt (Levelauswahl, CONTINUE), bekommt jede Fähigkeit, die ein früheres Level
+  dieses Modus austeilt — heute der Zeitstopp (9999) aus ANewHope für Challenge 11–15 und den Weg in den
+  Geheim-Modus (`Game::StartAt`, `TimeStopBefore`). Ein Test-Lauf spielt ein Level so wie seine Kampagne.
 
 ## Beim Port behobene Macken
 
@@ -46,8 +81,8 @@ Jeder Seitwärtsschritt spult die Musik 1 s vor (am Ende von vorn).
 4. **Zufalls-Wipe** lief nach einem Abbruch endlos → endet immer.
 5. **Strahl zwischen zwei Portalen** lief endlos → nach 4 × 24 × 24 Zellen Schluss.
 6. **Kein aktiver Spieler, Portal ohne Partner, alle im Ziel beim Wechseln** → definiert statt Absturz/Endlosschleife.
-7. **Türen und Flags** (Schlösser, Zeitstopp-Fähigkeit, Geheimschlüssel) blieben über Level und Läufe
-   hinweg stehen → werden je Level, Tod und Lauf zurückgesetzt.
+7. **Türen und Flags** blieben über Level und Läufe hinweg stehen → Schlösser gelten je Level und Tod,
+   Zeitstopp-Fähigkeit und Geheimschlüssel je Lauf.
 8. **Farben:** verschlossene Schalttüren wurden im Zeitstopp grau → behalten ihre Farbe; Portale drifteten
    ins Weiß → pulsieren zwischen zwei Farben; das Finale-Ziel verblasste je Zelle statt je Takt.
 9. **Tempo** hing an einer 2-ms-Schleife → alle Übergänge sind zeitbasiert.
